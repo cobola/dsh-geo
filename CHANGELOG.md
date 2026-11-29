@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.12.0 - 2026-11-29
+
+### Removed
+
+- Delete `lib/profiles.js` and its test. It was the original platform evidence
+  registry, superseded by `lib/platforms/*`; no production code imported it.
+- Stop writing `.dsh-geo/dashboard.json`. It duplicated state already held in
+  `history/`, and nothing read it after the dashboard page left Settings.
+- Drop the unused `sessions` and `remote.workspaceFiles` injections from the
+  client half: it no longer lists sessions or reads workspace files.
+
+### Features
+
+- Add `dsh-geo trend`, which derives the score trend from `history/` instead of
+  a separately maintained file. Exits 4 when there is no history.
+
+
 ## 0.11.0 - 2026-11-29
 
 ### Features

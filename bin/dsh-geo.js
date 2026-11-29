@@ -16,7 +16,7 @@ import path from 'node:path';
 import { auditSite, persistAudit, planFromReport } from '../lib/audit.js';
 import { runCi } from '../lib/ci.js';
 import { diffReports } from '../lib/report.js';
-import { listAudits, resolveStoreDir } from '../lib/store.js';
+import { listAudits, readTrend, resolveStoreDir } from '../lib/store.js';
 
 const require = createRequire(import.meta.url);
 const { version } = require('../package.json');
@@ -31,6 +31,7 @@ Usage:
   dsh-geo generate-faq <url> [--out <path>]
   dsh-geo fix-plan [options]
   dsh-geo history [options]
+  dsh-geo trend [options]    Recent score trend from saved audits.
   dsh-geo diff <before.json> <after.json> [--json]
   dsh-geo --help | --version
 
@@ -77,6 +78,11 @@ fix-plan options:
   --dir <path>           Report directory (default .dsh-geo).
   --report <path>        Use a specific report instead of .dsh-geo/latest.json.
   --json                 Print the plan payload as JSON.
+
+trend options:
+  --dir <path>           Report directory (default .dsh-geo).
+  --limit <n>            Entries to include (default 12).
+  --json                 Print trend entries as JSON.
 
 history options:
   --dir <path>           Report directory (default .dsh-geo).
@@ -474,6 +480,35 @@ async function commandGenerate(positionals, options) {
   return 0;
 }
 
+async function commandTrend(positionals, options) {
+  if (positionals.length > 0) throw new Error(`Unexpected argument: ${positionals[0]}`);
+  const cwd = process.cwd();
+  const storeDir = resolveStoreDir(cwd, options.dir);
+  const entries = await readTrend(storeDir, options.limit);
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify(entries, null, 2)}\n`);
+    return entries.length === 0 ? 4 : 0;
+  }
+  if (entries.length === 0) {
+    process.stdout.write(`No saved audits in ${path.relative(cwd, storeDir)}/history\n`);
+    return 4;
+  }
+  const lines = [`最近 ${entries.length} 次扫描：`, ''];
+  for (const entry of entries) {
+    const when = (entry.scannedAt ?? '').slice(0, 10);
+    lines.push(`${when}  ${String(entry.total).padStart(5)} ${entry.grade}  ${bar(entry.total)}`);
+  }
+  const first = entries[0];
+  const last = entries[entries.length - 1];
+  if (entries.length > 1) {
+    const delta = Math.round((last.total - first.total) * 10) / 10;
+    lines.push('');
+    lines.push(`合计变化：${first.total} → ${last.total}（${delta > 0 ? '+' : ''}${delta}）`);
+  }
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return 0;
+}
+
 const COMMANDS = {
   scan: commandScan,
   ci: commandCi,
@@ -482,6 +517,7 @@ const COMMANDS = {
   'generate-faq': (pos, opts) => commandGenerate(pos, { ...opts, generateKind: 'faq' }),
   'fix-plan': commandFixPlan,
   history: commandHistory,
+  trend: commandTrend,
   diff: commandDiff,
 };
 

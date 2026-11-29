@@ -23,7 +23,7 @@
 | 会话内结果卡 | 模型调用 `geo_scan` / `geo_fix_plan` 后，对话中直接显示分数、五维、平台参考分与优先修复，不用另开页面 |
 | `geo_fix_plan`（DSH 工具） | 把最近一次（或指定的）报告变成按影响力排序的修复清单 |
 | **设置 → GEO 体检**（面板） | 修改抓取页数、robots 策略、限速、超时、体积上限、报告目录、私有目标开关 |
-| CLI（`dsh-geo`） | `scan` / `ci` / `mcp` / `generate-llms` / `generate-faq` / `fix-plan` / `history` / `diff` |
+| CLI（`dsh-geo`） | `scan` / `ci` / `mcp` / `generate-llms` / `generate-faq` / `fix-plan` / `history` / `trend` / `diff` |
 | MCP server | `npx -y @cobola/dsh-geo mcp`，给 Cursor / Claude Code 等客户端直接调用 |
 
 报告固定在会话工作区的 `.dsh-geo/` 下；报告可能包含页面正文摘录，上传 CI artifact 前请先审阅内容：
@@ -31,7 +31,7 @@
 ```
 .dsh-geo/
   latest.json                最近一次完整产物（scan + score + diff）
-  history/<scannedAt>.json   每次扫描一份，保留最近 50 份
+  history/<scannedAt>.json   每次扫描一份，保留最近 50 份（趋势也从这里读）
   report.md                  给人看的体检摘要
   fix-plan.md / fix-plan.json  最新修复清单（机器可读 + Markdown）
 ```
@@ -136,6 +136,7 @@ dsh-geo fix-plan
 
 # 历史与对比
 dsh-geo history
+dsh-geo trend                                    # 最近几次扫描的分数走势
 dsh-geo diff .dsh-geo/history/<before>.json .dsh-geo/latest.json
 
 # CI：低于阈值时退出码 3
@@ -167,7 +168,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.11.0
+- uses: cobola/dsh-geo@v0.12.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
@@ -252,7 +253,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 - **只读原始 HTML**：不执行 JavaScript，这是与检索管线对齐的设计；它不测渲染后的 DOM、Core Web Vitals、搜索排名、流量或真实 AI 引用。
 - **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
 - **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@1`。
-- **面板只编辑默认值**：扫描结果出现在对话卡片中；趋势与历史通过 `.dsh-geo/`、CLI 或 `dsh-geo history` 查看，尚未做图标趋势图。
+- **面板只编辑默认值**：扫描结果出现在对话卡片中；趋势用 `dsh-geo trend` 查看（纯文本，不含图表）。
 - **npm 上仅发布命令行与库**：作为 DSH 插件仍建议本地目录链接安装，确保读到当前 checkout。
 
 ## 开发与发布

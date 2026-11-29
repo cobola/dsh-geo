@@ -38,7 +38,7 @@ Google 指南的关键是：**Google Search 能抓取并索引公开内容**。�
 
 ## 当前仍不是 Google Search Console 数据
 
-截图类效果面板（总分趋势、五维变化、修复/回归）读取本地 `.dsh-geo/dashboard.json`，它展示的是**站点结构体检历史**，不是：
+`dsh-geo trend` 与 `dsh-geo diff` 读取本地 `.dsh-geo/history/`，展示的是**站点结构体检历史**，不是：
 
 - GSC clicks/impressions；
 - AI Overviews / AI Mode 的真实曝光；

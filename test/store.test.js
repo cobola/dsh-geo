@@ -7,7 +7,7 @@ import test from 'node:test';
 import { buildFixPlan } from '../lib/report.js';
 import {
   HISTORY_LIMIT, listAudits, readAuditFile, readFixPlan, readLatest, resolveStoreDir,
-  resolveWorkspaceFile, readDashboard, writeAudit, writeFixPlan,
+  resolveWorkspaceFile, readTrend, writeAudit, writeFixPlan,
 } from '../lib/store.js';
 import { makeReport, makeScan } from './helpers/report.js';
 
@@ -41,12 +41,12 @@ test('writeAudit persists latest, history and report.md; readLatest round-trips'
     assert.ok(paths.latestPath.endsWith('latest.json'));
     assert.ok(paths.historyPath.includes(`${path.sep}history${path.sep}`));
     assert.ok(paths.reportPath.endsWith('report.md'));
-    assert.ok(paths.dashboardPath.endsWith('dashboard.json'));
-
-    const dashboard = await readDashboard(storeDir);
-    assert.equal(dashboard.current.total, report.total);
-    assert.equal(dashboard.trend.length, 1);
-    assert.equal(dashboard.actions.length, report.actions.length);
+    // No separate dashboard file: history is the single source of trend data.
+    await assert.rejects(fs.access(path.join(storeDir, 'dashboard.json')), /ENOENT/);
+    const trend = await readTrend(storeDir);
+    assert.equal(trend.length, 1);
+    assert.equal(trend[0].total, report.total);
+    assert.equal(trend[0].url, scan.startUrl);
 
     const latest = await readLatest(storeDir);
     assert.equal(latest.formatVersion, 1);
@@ -107,6 +107,28 @@ test('fix plans are written inside the store and can be read back', async () => 
     const loaded = await readFixPlan(storeDir);
     assert.match(loaded.markdown, /GEO 修复清单/);
     assert.equal(loaded.json.actionCount, plan.actions.length);
+  } finally {
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test('trend is derived from history, oldest first, without a duplicate file', async () => {
+  const cwd = await tempDir();
+  const storeDir = resolveStoreDir(cwd, '.dsh-geo');
+  try {
+    for (const [index, total] of [[0, 60], [1, 65], [2, 70]]) {
+      const scannedAt = new Date(Date.UTC(2026, 0, 1 + index)).toISOString();
+      const report = makeReport({ scannedAt, total });
+      await writeAudit(storeDir, { scan: makeScan({ scannedAt }), report, diff: null, previous: null });
+    }
+    const trend = await readTrend(storeDir);
+    assert.deepEqual(trend.map((entry) => entry.total), [60, 65, 70], 'oldest first');
+    assert.ok(trend.every((entry) => entry.grade && entry.url));
+
+    const limited = await readTrend(storeDir, 2);
+    assert.deepEqual(limited.map((entry) => entry.total), [65, 70], 'limit keeps the newest');
+
+    await assert.rejects(fs.access(path.join(storeDir, 'dashboard.json')), /ENOENT/);
   } finally {
     await fs.rm(cwd, { recursive: true, force: true });
   }

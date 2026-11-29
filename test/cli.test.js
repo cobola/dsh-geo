@@ -132,3 +132,39 @@ test('--fail-under exits 3 and --dir outside .dsh-geo is refused', async () => {
     await fs.rm(cwd, { recursive: true, force: true });
   }
 });
+
+test('trend reads history and reports the overall change', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-geo-cli-'));
+  const server = await startFixtureServer('bad-robots', { protocol: 'http' });
+  try {
+    for (const now of ['2026-06-15T00:00:00Z', '2026-06-16T00:00:00Z']) {
+      await exec(process.execPath, [CLI, 'scan', server.url('/'), '--save', '--allow-private', '--rate-limit', '0', '--now', now], { cwd });
+    }
+    const text = await exec(process.execPath, [CLI, 'trend', '--limit', '5'], { cwd });
+    assert.match(text.stdout, /最近 2 次扫描/);
+    assert.match(text.stdout, /合计变化/);
+
+    const json = await exec(process.execPath, [CLI, 'trend', '--json'], { cwd });
+    const entries = JSON.parse(json.stdout);
+    assert.equal(entries.length, 2);
+    assert.ok(entries[0].scannedAt < entries[1].scannedAt, 'oldest first');
+  } finally {
+    await server.close();
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test('trend exits 4 when there is no history', async () => {
+  const cwd = await fs.mkdtemp(path.join(os.tmpdir(), 'dsh-geo-cli-'));
+  try {
+    await assert.rejects(
+      exec(process.execPath, [CLI, 'trend'], { cwd }),
+      (error) => {
+        assert.equal(error.code, 4);
+        return true;
+      },
+    );
+  } finally {
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});

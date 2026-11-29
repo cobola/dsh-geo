@@ -526,7 +526,7 @@ window.__ModuleLoader__.load({
     }
 
     return {
-      inject: ['slots', 'locale', 'remote', 'remote.settings', 'sessions', 'remote.workspaceFiles'],
+      inject: ['slots', 'locale', 'remote', 'remote.settings'],
       apply(ctx) {
         ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-geo: settings dictionaries');
         const t = ctx.locale.bind(NS);

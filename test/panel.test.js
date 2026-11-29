@@ -57,17 +57,6 @@ function setupHarness({ describeResult, updateResult, react: providedReact } = {
     describeCalls: 0,
     sections: [],
     toolviews: [],
-    dashboardBytes: new TextEncoder().encode(JSON.stringify({
-      formatVersion: 1,
-      generatedAt: '2026-06-15T00:00:00.000Z',
-      url: 'https://example.test/',
-      origin: 'https://example.test',
-      current: { total: 77.4, grade: 'B', gradeLabel: '可用', counts: { pass: 27, warn: 8, fail: 3, skip: 7 }, dimensions: [{ id: 'discoverability', title: '可发现性', weight: 25, score: 71.2, scored: true }] },
-      previous: null,
-      delta: null,
-      trend: [{ scannedAt: '2026-06-15T00:00:00.000Z', total: 77.4, grade: 'B', url: 'https://example.test/' }],
-      actions: [],
-    })),
   };
   const namespaceValue = {
     maxPages: 6,
@@ -126,15 +115,6 @@ function setupHarness({ describeResult, updateResult, react: providedReact } = {
       },
     },
   };
-  ctx.remote.workspaceFiles = {
-    async readBytes(sessionId, file, options) {
-      state.dashboardCalls = (state.dashboardCalls ?? 0) + 1;
-      assert.equal(sessionId, 'session-1');
-      assert.equal(file, '.dsh-geo/dashboard.json');
-      assert.deepEqual(options, {});
-      return { ok: true, value: { data: state.dashboardBytes } };
-    },
-  };
   const plugin = spec.factory((id) => {
     assert.equal(id, 'react');
     return providedReact ?? fakeReact();
@@ -158,6 +138,8 @@ test('client registers one settings section and one tool card per geo tool', () 
   assert.ok(plugin.inject.includes('slots'));
   assert.ok(plugin.inject.includes('locale'));
   assert.ok(plugin.inject.includes('remote.settings'));
+  assert.ok(!plugin.inject.includes('remote.workspaceFiles'), 'the client no longer reads workspace files');
+  assert.ok(!plugin.inject.includes('sessions'), 'the client no longer lists sessions');
   assert.ok(state.dictionaries);
   assert.equal(state.dictionaries.ns, 'dsh-geo');
   assert.equal(state.dictionaries.dictionaries.zh.nav, 'dsh-geo');
