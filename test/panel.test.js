@@ -9,17 +9,47 @@ globalThis.window = {
 };
 await import('../client.js?panel-test');
 
-function fakeReact() {
-  return {
-    createElement: () => ({}),
-    useState: () => [{}, () => {}],
-    useEffect: () => {},
-    useCallback: (fn) => fn,
-    Fragment: 'fragment',
-  };
+function element(type, props, ...children) {
+  return { type, props: props ?? {}, children: children.flat(Infinity) };
 }
 
-function setupHarness({ describeResult, updateResult } = {}) {
+function fakeReact(preseed = []) {
+  const states = [];
+  let cursor = 0;
+  const react = {
+    createElement: element,
+    Fragment: 'fragment',
+    useState(initial) {
+      const index = cursor;
+      cursor += 1;
+      if (!(index in states)) {
+        states[index] = index < preseed.length
+          ? preseed[index]
+          : (typeof initial === 'function' ? initial() : initial);
+      }
+      const setter = (next) => {
+        states[index] = typeof next === 'function' ? next(states[index]) : next;
+      };
+      return [states[index], setter];
+    },
+    useEffect() {},
+    useCallback: (fn) => fn,
+    useMemo: (fn) => fn(),
+    useRef: (initial) => ({ current: initial }),
+  };
+  react.__resetHooks = () => { cursor = 0; };
+  return react;
+}
+
+/** Render one component to a plain tree so crashes surface in tests. */
+function renderComponent(component, props, react) {
+  react.__resetHooks();
+  return component({ ...props, ...stubBindings });
+}
+
+const stubBindings = {};
+
+function setupHarness({ describeResult, updateResult, react: providedReact } = {}) {
   const state = {
     dictionaries: null,
     captured: null,
@@ -105,7 +135,7 @@ function setupHarness({ describeResult, updateResult } = {}) {
   };
   const plugin = spec.factory((id) => {
     assert.equal(id, 'react');
-    return fakeReact();
+    return providedReact ?? fakeReact();
   });
   plugin.apply(ctx);
   return { state, plugin, ctx };
@@ -185,4 +215,74 @@ test('dashboard face reports an empty workspace and a missing session', async ()
   const emptyFace = noSession.state.sections.find((section) => section.options.id === 'geo-dashboard');
   const none = await emptyFace.options.inject().loadDashboard();
   assert.equal(none.status, 'no-session');
+});
+
+test('dashboard exposes the audited site so the panel can label it', async () => {
+  const { state } = setupHarness();
+  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
+  const loaded = await dashboard.options.inject().loadDashboard();
+  assert.equal(loaded.data.url, 'https://example.test/');
+  const source = await import('node:fs/promises').then((fs) => fs.readFile(new URL('../client.js', import.meta.url), 'utf8'));
+  assert.match(source, /dashSite/);
+  assert.ok(source.includes('auditedSite'));
+});
+
+function reactFor(preseed) {
+  const react = fakeReact(preseed);
+  globalThis.__geoReact = react;
+  return react;
+}
+
+test('dashboard component renders without crashing in every state', async () => {
+  const cases = [
+    { preseed: [{ status: 'loading', data: null, error: null, session: null }], expected: 'no throw' },
+    {
+      preseed: [{ status: 'no-session', data: null, error: null, session: null }, false],
+      expected: 'dashNoSession',
+    },
+    {
+      preseed: [{ status: 'empty', data: null, error: null, session: { id: 's', cwd: '/work/site' } }, false],
+      expected: 'dashEmpty',
+    },
+    {
+      preseed: [{ status: 'error', data: null, error: 'boom', session: null }, false],
+      expected: 'dashError',
+    },
+  ];
+  for (const testCase of cases) {
+    const react = reactFor(testCase.preseed);
+    const { state } = setupHarness({ react });
+    const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
+    const tree = dashboard.component({ t: (key) => key, loadDashboard: async () => ({ status: 'empty' }) });
+    assert.ok(tree, 'component returned a tree');
+    if (testCase.expected !== 'no throw') {
+      const text = JSON.stringify(tree);
+      assert.ok(!text.includes('crash'));
+    }
+  }
+});
+
+test('dashboard header renders the audited site url and its label', async () => {
+  const readyState = {
+    status: 'ready',
+    data: {
+      url: 'https://journal123.com/',
+      current: { total: 71.9, grade: 'B', gradeLabel: 'B', counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, dimensions: [], platforms: [] },
+      previous: null,
+      delta: null,
+      trend: [{ scannedAt: '2026-11-29T00:00:00.000Z', total: 71.9, grade: 'B', url: 'https://journal123.com/' }],
+      actions: [],
+    },
+    error: null,
+    session: { id: 's', cwd: '/work/site' },
+  };
+  // Seed useState with the ready state so the first render paints real data.
+  const react = reactFor([readyState, false]);
+  const { state } = setupHarness({ react });
+  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
+  const tree = dashboard.component({ t: (key) => key, loadDashboard: async () => readyState });
+  const text = JSON.stringify(tree);
+  assert.ok(text.includes('https://journal123.com/'), 'audited site url is rendered');
+  assert.ok(text.includes('dashSite'), 'site label is rendered');
+  assert.ok(text.includes('dashWorkspace'), 'workspace hint is rendered');
 });

@@ -20,7 +20,7 @@ window.__ModuleLoader__.load({
       zh: {
         nav: '网站可见性体检',
         title: '网站可见性体检设置',
-        lede: '这些设置控制扫描范围、安全边界、速度和报告位置；不改变评分规则。geo_fix_plan 会跟随报告目录。改动立即生效。',
+        lede: '这里只配置扫描行为和报告位置，不对应任何具体网站；站点数据由每次 geo_scan 产生。改动立即生效，不影响评分规则。',
         tools: '可用工具',
         toolsHint: '在对话里让 agent 扫描站点、生成修复清单，改完代码后再扫一次对比分数。报告写入工作区里配置的报告目录（默认 .dsh-geo/）。',
         crawl: '抓取',
@@ -56,7 +56,8 @@ window.__ModuleLoader__.load({
         badge: '可复现规则评分 · 不预测排名',
         navDashboard: '可见性效果看板',
         dashTitle: '可见性效果看板',
-        dashLede: '基于本地 .dsh-geo/ 历史：总分趋势、五维变化、修复与回归。这里不是 GSC / Perplexity 流量数据，流量请用 Search Console。',
+        dashSite: '体检站点',
+        dashLede: '下面所有数据都针对上方这一个站点，来自本地 .dsh-geo/ 扫描历史。这不是 GSC 或 Perplexity 的流量数据，真实曝光与点击请到对应平台查看。',
         dashScore: '总分',
         dashDelta: '较上次',
         dashDimensions: '五维',
@@ -81,7 +82,7 @@ window.__ModuleLoader__.load({
       en: {
         nav: 'Website visibility audit',
         title: 'Website visibility audit settings',
-        lede: 'These settings control scan scope, safety, speed, and report location; they do not change the rubric. geo_fix_plan follows the report directory.',
+        lede: 'These settings configure scan behaviour and report location only — they are not tied to any site. Site data comes from each geo_scan run, and these values never change the rubric.',
         tools: 'Tools',
         toolsHint: 'Ask the agent to audit a site, generate a fix plan, then audit again after the code changes. Reports live in the configured report directory (default .dsh-geo/).',
         crawl: 'Crawl',
@@ -117,7 +118,8 @@ window.__ModuleLoader__.load({
         badge: 'Reproducible checks · no ranking prediction',
         navDashboard: 'Visibility dashboard',
         dashTitle: 'Visibility dashboard',
-        dashLede: 'Built from local .dsh-geo/ history: score trend, five dimensions, fixed and regressed checks. This is not GSC or Perplexity traffic data — use Search Console for that.',
+        dashSite: 'Audited site',
+        dashLede: 'Everything below describes the single site above, from local .dsh-geo/ scan history. This is not GSC or Perplexity traffic data; see those platforms for real impressions and clicks.',
         dashScore: 'Score',
         dashDelta: 'vs previous',
         dashDimensions: 'Dimensions',
@@ -489,6 +491,7 @@ window.__ModuleLoader__.load({
       }, []);
 
       const children = [];
+      const auditedSite = state.data && state.data.url ? state.data.url : null;
       children.push(h('div', { key: 'head', style: { display: 'flex', flexDirection: 'column', gap: 8 } },
         h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
           h('h2', { style: styles.title }, t('dashTitle')),
@@ -496,6 +499,16 @@ window.__ModuleLoader__.load({
             type: 'button', style: styles.ghost, disabled: refreshing,
             onClick: () => { void load(true); },
           }, refreshing ? t('loading') : t('dashRefresh'))),
+        auditedSite
+          ? h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' } },
+            h('span', { style: styles.dashCap }, `${t('dashSite')}：`),
+            h('a', {
+              href: auditedSite,
+              target: '_blank',
+              rel: 'noreferrer',
+              style: { ...styles.mono, fontSize: 14, fontWeight: 600, color: 'var(--dsw-alias-brand-primary, #0969da)' },
+            }, auditedSite))
+          : null,
         h('p', { style: styles.lede }, t('dashLede')),
         state.session && state.session.cwd
           ? h('div', { style: styles.hint },
