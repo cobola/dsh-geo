@@ -116,3 +116,37 @@ on:
     - cron: '17 2 * * 1'
   workflow_dispatch:
 ```
+
+## 内置的 composite action
+
+本仓库自带一个 action（[action.yml](../action.yml)），不需要在站点仓库里写安装脚本：
+
+```yaml
+- uses: actions/checkout@v4
+- uses: cobola/dsh-geo@v0.6.0
+  with:
+    url: https://journal123.com
+    baseline: geo-baseline.json
+    fail-on-regression: true
+    fail-under: 60
+    now: 2026-11-29T00:00:00Z
+```
+
+它输出 `total`、`grade`，并把 Markdown 摘要写入 job summary、上传报告 artifact。
+
+## 基线的正确用法
+
+1. 先用手动触发的 baseline workflow（[examples/geo-baseline.yml](../examples/geo-baseline.yml)）生成 `geo-baseline.json`；
+2. 下载 artifact，把它提交进仓库；
+3. PR workflow 引用这个文件做对比。
+
+工具只在**没有提供基线**时才写新基线；已有文件不会被本次运行覆盖，避免悄悄改掉被审阅过的门禁。
+
+## 阈值的含义
+
+`--fail-under` 与 `--fail-on-regression` 衡量的是结构指标：
+
+- 分数下降、规则回归 → 说明结构退化了；
+- 它们**不**衡量排名、流量或 AI 引用。
+
+如果团队只想要回归门禁、不想卡绝对分数，把 `fail-under` 留空，只开 `fail-on-regression`。

@@ -14,6 +14,7 @@ import fs from 'node:fs/promises';
 import path from 'node:path';
 
 import { auditSite, persistAudit, planFromReport } from '../lib/audit.js';
+import { runCi } from '../lib/ci.js';
 import { diffReports } from '../lib/report.js';
 import { listAudits, resolveStoreDir } from '../lib/store.js';
 
@@ -24,10 +25,22 @@ const HELP = `dsh-geo ${version} — deterministic GEO/SEO audit
 
 Usage:
   dsh-geo scan <url> [options]
+  dsh-geo ci <url> [options]
   dsh-geo fix-plan [options]
   dsh-geo history [options]
   dsh-geo diff <before.json> <after.json> [--json]
   dsh-geo --help | --version
+
+ci options (for CI jobs):
+  --baseline <path>      Compare against a committed baseline report.
+  --fail-under <score>   Exit 3 when the total is below this score.
+  --fail-on-regression   Exit 3 when a previously passing rule now fails.
+  --max-regression <n>   Tolerated total drop with --fail-on-regression (default 0).
+  --summary-file <path>  Markdown summary path (default geo-summary.md).
+  --json-file <path>     Machine-readable output path.
+  --report-file <path>   Human-readable report path.
+  --write-baseline <p>   Write a baseline when none exists yet.
+  Scan options (--max-pages, --now, --timeout, --rate-limit, ...) also apply.
 
 scan options:
   --json                 Print { scan, score } as JSON.
@@ -74,12 +87,20 @@ function defaults() {
     userAgent: undefined,
     report: null,
     limit: 10,
+    baseline: null,
+    failOnRegression: false,
+    maxRegression: 0,
+    summaryFile: 'geo-summary.md',
+    jsonFile: null,
+    reportFile: null,
+    baselineOut: null,
   };
 }
 
 const VALUE_OPTIONS = new Set([
   'dir', 'fail-under', 'max-pages', 'now', 'timeout', 'rate-limit',
   'user-agent', 'report', 'limit',
+  'baseline', 'max-regression', 'summary-file', 'json-file', 'report-file', 'write-baseline',
 ]);
 
 function parseArgs(argv) {
@@ -99,7 +120,7 @@ function parseArgs(argv) {
     if (key === 'help') { options.help = true; continue; }
     if (key === 'version') { options.version = true; continue; }
     if (!VALUE_OPTIONS.has(key)) {
-      if (!['json', 'save', 'no-robots', 'allow-private', 'insecure-tls'].includes(key)) {
+      if (!['json', 'save', 'no-robots', 'allow-private', 'insecure-tls', 'fail-on-regression'].includes(key)) {
         throw new Error(`Unknown option: --${key}`);
       }
     }
@@ -108,6 +129,7 @@ function parseArgs(argv) {
     switch (key) {
       case 'json': options.json = true; break;
       case 'save': options.save = true; break;
+      case 'fail-on-regression': options.failOnRegression = true; break;
       case 'no-robots': options.respectRobots = false; break;
       case 'allow-private': options.allowPrivate = true; break;
       case 'insecure-tls': options.insecureTls = true; break;
@@ -120,6 +142,12 @@ function parseArgs(argv) {
       case 'timeout': options.timeoutMs = Number(value); break;
       case 'rate-limit': options.rateLimitMs = Number(value); break;
       case 'limit': options.limit = Number(value); break;
+      case 'baseline': options.baseline = value; break;
+      case 'max-regression': options.maxRegression = Number(value); break;
+      case 'summary-file': options.summaryFile = value; break;
+      case 'json-file': options.jsonFile = value; break;
+      case 'report-file': options.reportFile = value; break;
+      case 'write-baseline': options.baselineOut = value; break;
       default: throw new Error(`Unknown option: --${key}`);
     }
   }
@@ -135,7 +163,7 @@ function validate(options, commandName) {
   }
   if (options.now !== null && !Number.isFinite(Date.parse(options.now))) throw new Error(`--now is not a valid ISO time: ${options.now}`);
   if (!Number.isInteger(options.limit) || options.limit < 1) throw new Error('--limit must be a positive integer');
-  if (commandName !== 'scan' && (options.maxPages !== 6 || options.now !== null || !options.respectRobots
+  if (!['scan', 'ci'].includes(commandName) && (options.maxPages !== 6 || options.now !== null || !options.respectRobots
     || options.allowPrivate || options.insecureTls || options.timeoutMs !== 10_000 || options.rateLimitMs !== 250)) {
     throw new Error(`Scan-only options are not accepted by "${commandName}"`);
   }
@@ -330,8 +358,41 @@ async function commandDiff(positionals, options) {
   return 0;
 }
 
+async function commandCi(positionals, options) {
+  if (positionals.length > 1) throw new Error(`Unexpected argument: ${positionals[1]}`);
+  const url = positionals[0];
+  if (!url) throw new Error('Missing <url>');
+  const cwd = process.cwd();
+  const result = await runCi({
+    url,
+    cwd,
+    baseline: options.baseline,
+    failUnder: options.failUnder,
+    failOnRegression: options.failOnRegression,
+    maxRegression: options.maxRegression,
+    summaryFile: options.summaryFile,
+    jsonFile: options.jsonFile,
+    reportFile: options.reportFile,
+    baselineOut: options.baselineOut,
+    scanOptions: {
+      maxPages: options.maxPages,
+      now: options.now ?? undefined,
+      respectRobots: options.respectRobots,
+      allowPrivate: options.allowPrivate,
+      insecureTls: options.insecureTls,
+      timeoutMs: options.timeoutMs,
+      rateLimitMs: options.rateLimitMs,
+      userAgent: options.userAgent,
+    },
+  });
+  process.stdout.write(`${result.summary}\n`);
+  for (const reason of result.reasons) process.stderr.write(`dsh-geo ci: ${reason}\n`);
+  return result.exitCode;
+}
+
 const COMMANDS = {
   scan: commandScan,
+  ci: commandCi,
   'fix-plan': commandFixPlan,
   history: commandHistory,
   diff: commandDiff,

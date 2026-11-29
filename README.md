@@ -10,6 +10,9 @@
 
 `dsh-geo` 是一个只读、可复现的网站 GEO/SEO 结构体检工具：它读取网站实际返回的 HTML、robots.txt、sitemap 和结构化数据，找出影响可见性的具体问题，生成可以直接执行的修复清单，并在修改后用同一套规则复查结果。
 
+> **它衡量的是 readiness，不是 results。**
+> 分数回答“站点的可抓取、可解析、可引用结构准备好了没有”，不回答“搜索引擎排第几”或“AI 有没有引用你”。真实曝光、点击和引用必须去 Google Search Console、Bing Webmaster、百度搜索资源平台等平台查看。任何把结构分说成排名或引用保证的说法，都不是这个工具的立场。
+
 它适合维护官网、内容站、文档站和数据产品的产品负责人、内容负责人、SEO/GEO 顾问与开发者。工具不承诺排名，也不猜测任何平台的黑盒算法；它只报告能够从网站和公开平台文档中验证的事实。
 
 ## 现在能做什么
@@ -140,6 +143,45 @@ dsh-geo scan https://journal123.com --save --fail-under 80
 
 `scan --json` 输出 `{ scan, score }`（加了 `--save` 还会有 `saved` 与 `diff`），同一站点与 `--now` 下两次输出逐字节一致。
 
+### CI：把结构质量做成回归门禁
+
+```sh
+# 首次：生成可提交的基线
+dsh-geo ci https://journal123.com --now 2026-11-29T00:00:00Z --write-baseline geo-baseline.json
+
+# 之后：与基线对比，回归或低于阈值就让 job 失败
+dsh-geo ci https://journal123.com \
+  --baseline geo-baseline.json \
+  --fail-on-regression \
+  --fail-under 60 \
+  --now 2026-11-29T00:00:00Z \
+  --json-file geo-report/audit.json
+```
+
+`ci` 会写出 Markdown 摘要（可直接进 `$GITHUB_STEP_SUMMARY`）和机器可读 JSON，并在不达标时以退出码 `3` 结束。
+
+### GitHub Action
+
+仓库根目录提供 composite action，可直接在站点仓库里引用：
+
+```yaml
+- uses: actions/checkout@v4
+- uses: cobola/dsh-geo@v0.6.0
+  with:
+    url: https://journal123.com
+    baseline: geo-baseline.json
+    fail-on-regression: true
+    fail-under: 60
+    now: 2026-11-29T00:00:00Z
+```
+
+输入项、输出与完整示例见 [action.yml](action.yml) 与 [examples/](examples/)。
+
+需要注意的两条边界：
+
+- 基线一旦提交就是“被审阅过的文件”，工具只在没有基线时才写新文件，不会覆盖它；
+- 阈值和回归门禁衡量的是结构指标，不衡量排名或流量。
+
 CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-geo --help`。CI 示例见 [docs/CI.md](docs/CI.md)。
 
 退出码：`0` 完成，`1` 运行错误，`2` 用法错误，`3` 低于 `--fail-under`。
@@ -198,7 +240,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 ## 开发与发布
 
 ```sh
-npm test        # 运行完整测试套件，验证规则、平台、工具、存储、面板、CLI 与安全边界
+npm test        # 运行完整测试套件，验证规则、平台、CI、工具、存储、面板、CLI 与安全边界
 npm run docs    # 规则改动后重新生成 docs/RULES.md
 ```
 
@@ -214,7 +256,9 @@ lib/robots.js       robots.txt 解析
 lib/html.js         无依赖 HTML 解析与事实抽取
 lib/scan.js         抓取流程
 lib/rules.js        45 条 Core 规则（唯一事实源）
-lib/platforms/      平台 profile（Bing 已实现）
+lib/platforms/      平台 profile（Bing、百度已实现）
+lib/ci.js           CI 审计、基线与质量门禁
+action.yml          GitHub composite action
 lib/score.js        评分聚合（纯函数）
 lib/report.js       报告/修复清单/diff 生成
 lib/audit.js        工具与 CLI 共用的高层动作

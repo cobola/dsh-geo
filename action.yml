@@ -1,0 +1,138 @@
+name: dsh-geo audit
+description: Audit a site's crawlable structure, compare it with a committed baseline, and fail the job when the quality gate is not met.
+
+branding:
+  icon: search
+  color: blue
+
+inputs:
+  url:
+    description: Absolute http(s) URL of the site entry page to audit.
+    required: true
+  baseline:
+    description: Path to a committed baseline report. Leave empty to run a snapshot without comparison.
+    required: false
+    default: ''
+  fail-under:
+    description: Fail the job when the total score is below this value (0-100). Leave empty to skip.
+    required: false
+    default: ''
+  fail-on-regression:
+    description: Fail the job when any rule that previously passed no longer does.
+    required: false
+    default: 'false'
+  max-regression:
+    description: Tolerated drop in the total score when fail-on-regression is enabled.
+    required: false
+    default: '0'
+  max-pages:
+    description: Pages to crawl (1-50).
+    required: false
+    default: '6'
+  now:
+    description: ISO-8601 reference time for freshness checks. Reuse one value so runs stay comparable.
+    required: false
+    default: ''
+  report-dir:
+    description: Directory for generated reports.
+    required: false
+    default: geo-report
+  summary-file:
+    description: Markdown summary path, meant for the job summary.
+    required: false
+    default: geo-summary.md
+  json-file:
+    description: Machine-readable audit output path.
+    required: false
+    default: geo-report/audit.json
+  write-baseline:
+    description: When true and no baseline exists, write one to this path for the caller to commit.
+    required: false
+    default: ''
+  version:
+    description: npm version or dist-tag of @cobola/dsh-geo to run.
+    required: false
+    default: latest
+
+outputs:
+  total:
+    description: Total score (0-100).
+    value: ${{ steps.publish.outputs.total }}
+  grade:
+    description: Letter grade.
+    value: ${{ steps.publish.outputs.grade }}
+  summary-path:
+    description: Path of the generated Markdown summary.
+    value: ${{ inputs.summary-file }}
+  json-path:
+    description: Path of the generated JSON report.
+    value: ${{ inputs.json-file }}
+
+runs:
+  using: composite
+  steps:
+    - name: Set up Node.js
+      uses: actions/setup-node@v4
+      with:
+        node-version: 22
+
+    - name: Run dsh-geo audit
+      id: audit
+      shell: bash
+      env:
+        GEO_URL: ${{ inputs.url }}
+        GEO_BASELINE: ${{ inputs.baseline }}
+        GEO_FAIL_UNDER: ${{ inputs.fail-under }}
+        GEO_FAIL_ON_REGRESSION: ${{ inputs.fail-on-regression }}
+        GEO_MAX_REGRESSION: ${{ inputs.max-regression }}
+        GEO_MAX_PAGES: ${{ inputs.max-pages }}
+        GEO_NOW: ${{ inputs.now }}
+        GEO_SUMMARY_FILE: ${{ inputs.summary-file }}
+        GEO_JSON_FILE: ${{ inputs.json-file }}
+        GEO_BASELINE_OUT: ${{ inputs.write-baseline }}
+        GEO_VERSION: ${{ inputs.version }}
+      run: |
+        set -euo pipefail
+        mkdir -p "$(dirname "$GEO_JSON_FILE")"
+        ARGS=(ci "$GEO_URL")
+        [ -n "${GEO_BASELINE:-}" ] && ARGS+=(--baseline "$GEO_BASELINE")
+        [ -n "${GEO_FAIL_UNDER:-}" ] && ARGS+=(--fail-under "$GEO_FAIL_UNDER")
+        [ "${GEO_FAIL_ON_REGRESSION:-false}" = "true" ] && ARGS+=(--fail-on-regression)
+        [ -n "${GEO_MAX_REGRESSION:-}" ] && ARGS+=(--max-regression "$GEO_MAX_REGRESSION")
+        [ -n "${GEO_MAX_PAGES:-}" ] && ARGS+=(--max-pages "$GEO_MAX_PAGES")
+        [ -n "${GEO_NOW:-}" ] && ARGS+=(--now "$GEO_NOW")
+        [ -n "${GEO_BASELINE_OUT:-}" ] && ARGS+=(--write-baseline "$GEO_BASELINE_OUT")
+        ARGS+=(--summary-file "$GEO_SUMMARY_FILE" --json-file "$GEO_JSON_FILE")
+        npx --yes "@cobola/dsh-geo@${GEO_VERSION}" "${ARGS[@]}"
+
+    - name: Publish outputs
+      id: publish
+      if: always()
+      shell: bash
+      env:
+        GEO_JSON_FILE: ${{ inputs.json-file }}
+      run: |
+        if [ -f "$GEO_JSON_FILE" ]; then
+          TOTAL=$(node -p "require('$GEO_JSON_FILE').score.total" 2>/dev/null || echo '')
+          GRADE=$(node -p "require('$GEO_JSON_FILE').score.grade" 2>/dev/null || echo '')
+          echo "total=$TOTAL" >> "$GITHUB_OUTPUT"
+          echo "grade=$GRADE" >> "$GITHUB_OUTPUT"
+        fi
+
+    - name: Append job summary
+      if: always()
+      shell: bash
+      run: |
+        if [ -f "${{ inputs.summary-file }}" ]; then
+          cat "${{ inputs.summary-file }}" >> "$GITHUB_STEP_SUMMARY"
+        fi
+
+    - name: Upload audit reports
+      if: always()
+      uses: actions/upload-artifact@v4
+      with:
+        name: dsh-geo-report
+        path: |
+          ${{ inputs.summary-file }}
+          ${{ inputs.json-file }}
+        if-no-files-found: warn

@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 - 2026-11-29
+
+### Features
+
+- Add `dsh-geo ci` and a bundled GitHub composite action: audit a site, compare
+  it with a baseline committed in the repository, and fail the job when the
+  score drops or a previously passing rule regresses.
+- Emit a Markdown summary for `$GITHUB_STEP_SUMMARY`, a machine-readable JSON
+  report, and optional human-readable report.
+- Add example workflows for the audit job and for creating the baseline.
+
+### Fixes
+
+- A baseline file describing another site is reported as `different-site` and is
+  never overwritten by the current run; a new baseline is written only when no
+  baseline was supplied.
+
+### Documentation
+
+- State the readiness-versus-results boundary at the top of the README: the score
+  describes crawlable structure, not rankings, traffic or AI citations.
+
+
 ## 0.5.0 - 2026-11-29
 
 ### Features

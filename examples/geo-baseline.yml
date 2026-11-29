@@ -1,0 +1,29 @@
+# One-time workflow that creates the baseline the audit job compares against.
+# Run it from the Actions tab, download the artifact, and commit the file.
+name: Create website visibility baseline
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  baseline:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Audit and write a baseline
+        uses: cobola/dsh-geo@v0.6.0
+        with:
+          url: https://journal123.com
+          now: 2026-11-29T00:00:00Z
+          write-baseline: geo-baseline.json
+          json-file: geo-report/audit.json
+
+      - name: Upload the baseline to commit
+        uses: actions/upload-artifact@v4
+        with:
+          name: geo-baseline
+          path: geo-baseline.json
