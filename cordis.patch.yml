@@ -1,4 +1,4 @@
 - insert:
     - id: dsh-geo
-      name: dsh-geo
+      name: '@cobola/dsh-geo'
       config: {}

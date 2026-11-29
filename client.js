@@ -8,7 +8,7 @@
  */
 
 window.__ModuleLoader__.load({
-  id: 'dsh-geo',
+  id: '@cobola/dsh-geo',
   factory(require) {
     const React = require('react');
     const h = React.createElement;

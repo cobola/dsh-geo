@@ -113,7 +113,7 @@ function setupHarness({ describeResult, updateResult } = {}) {
 
 test('client module registers the settings section with localized label and panel component', () => {
   assert.ok(spec);
-  assert.equal(spec.id, 'dsh-geo');
+  assert.equal(spec.id, '@cobola/dsh-geo');
   assert.equal(typeof spec.factory, 'function');
 
   const { state, plugin } = setupHarness();

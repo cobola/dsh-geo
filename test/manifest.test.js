@@ -10,6 +10,7 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 
 test('manifest exposes the client half, icon, locales and runtime files', async () => {
   const manifest = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8'));
+  assert.equal(manifest.name, '@cobola/dsh-geo');
   assert.equal(manifest.exports['./client'], './client.js');
   assert.equal(manifest.exports['./icon'], './icon.svg');
   assert.equal(manifest.exports['./locale/*.json'], './locale/*.json');

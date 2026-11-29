@@ -8,14 +8,14 @@ lived OIDC credential instead of storing a long-lived npm publish token.
 - GitHub repository: `cobola/dsh-geo` (public)
 - Workflow filename: `publish.yml`
 - Workflow path: `.github/workflows/publish.yml`
-- Package: `dsh-geo`
+- Package: `@cobola/dsh-geo`
 - Registry: `https://registry.npmjs.org`
 
 ## One-time npm setup
 
 A package maintainer must configure the trust relationship on npmjs.com:
 
-1. Open **Packages → dsh-geo → Settings → Trusted Publisher**.
+1. Open **Packages → @cobola/dsh-geo → Settings → Trusted Publisher**.
 2. Select **GitHub Actions**.
 3. Enter organization/user `cobola`.
 4. Enter repository `dsh-geo`.
@@ -26,7 +26,7 @@ A package maintainer must configure the trust relationship on npmjs.com:
 8. Save the trusted publisher configuration.
 
 npm requires a package settings page to configure this relationship. Since
-`dsh-geo@0.2.0` has not yet been published, the package may not have a settings
+`@cobola/dsh-geo@0.2.0` has not yet been published, the package may not have a settings
 page yet. If npm does not allow adding a trusted publisher before the first
 version exists, make one initial manual publication from a maintainer machine
 with npm 2FA enabled, then immediately add the trusted publisher and use OIDC
@@ -44,15 +44,15 @@ delete and recreate the configuration.
 4. Create and push a matching version tag, for example:
 
    ```sh
-   git tag -a v0.2.1 -m "Release dsh-geo v0.2.1"
+   git tag -a v0.2.1 -m "Release @cobola/dsh-geo v0.2.1"
    git push origin v0.2.1
    ```
 
 5. GitHub Actions verifies the package and publishes it to npm using OIDC.
-6. Verify at `https://www.npmjs.com/package/dsh-geo` and with:
+6. Verify at `https://www.npmjs.com/package/@cobola/dsh-geo` and with:
 
    ```sh
-   npm view dsh-geo version --registry=https://registry.npmjs.org
+   npm view @cobola/dsh-geo version --registry=https://registry.npmjs.org
    ```
 
 The workflow can also be started manually, but it still checks that the

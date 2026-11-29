@@ -2,6 +2,8 @@
 
 ## 0.2.0 - 2026-11-29
 
+- Published as the scoped npm package `@cobola/dsh-geo` (the unscoped `dsh-geo` name was refused by npm for being too similar to `d3-geo`).
+
 ### Features
 
 - Add DSH `geo_scan` and `geo_fix_plan` tools.

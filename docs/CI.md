@@ -5,12 +5,12 @@
 1. **不倒退**：PR 里跑一次，低于阈值直接失败；
 2. **验证修复**：用固定的 `--now` 对比改动前后的分数，把变化归因到代码。
 
-当前版本尚未发布 npm，适合本地试用。下面给出两种接入方式；npm 发布后再改为标准包安装。
+该包已发布到 npm，可直接作为开发依赖安装。
 
-## 方式 A：从 git 安装（当前可用）
+## 方式 A：从 npm 安装（推荐）
 
 ```sh
-npm install --save-dev github:<your-org>/dsh-geo
+npm install --save-dev @cobola/dsh-geo
 npx dsh-geo --version
 ```
 

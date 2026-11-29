@@ -2,7 +2,7 @@
 
 **让网站更容易被搜索系统发现、理解和引用。**
 
-> Apache-2.0 开源项目 · 当前版本 v0.2.0 · 本地目录安装 · 不上传站点内容
+> Apache-2.0 开源项目 · 当前版本 v0.2.0 · npm / 本地目录安装 · 不上传站点内容
 
 `dsh-geo` 是一个面向网站维护者、内容团队、SEO/GEO 顾问和开发者的只读、可复现网站可见性体检工具。
 
@@ -31,12 +31,20 @@
 
 相同站点、配置、规则版本和参考时间（`--now` / 工具参数 `now`）→ 可复现的产物与分数，因此复扫结果可以归因到代码改动。
 
-## 安装（当前仅支持本地目录）
+## 安装
 
-当前版本尚未发布 npm，适合本地试用；请按本地目录安装。npm 发布后会补充标准包安装方式。
+从 npm 安装（命令行）：
 
 ```sh
-cd /path/to/dsh-geo
+npm install -g @cobola/dsh-geo
+dsh-geo --version
+```
+
+作为 DSH 插件使用，推荐从本地目录链接安装：
+
+```sh
+git clone https://github.com/cobola/dsh-geo.git
+cd dsh-geo
 npm install          # 安装唯一的运行时依赖 @deepseek-ai/schemastery
 ```
 
@@ -93,25 +101,25 @@ agent 调用 `geo_fix_plan` 写出 `.dsh-geo/fix-plan.md`；你或现有发布�
 
 ```sh
 # 体检（不落盘）
-node bin/dsh-geo.js scan https://journal123.com
+dsh-geo scan https://journal123.com
 
 # 体检并保存 + 与上次对比
-node bin/dsh-geo.js scan https://journal123.com --save --now 2026-06-15T00:00:00Z
+dsh-geo scan https://journal123.com --save --now 2026-06-15T00:00:00Z
 
 # 生成修复清单（读 .dsh-geo/latest.json）
-node bin/dsh-geo.js fix-plan
+dsh-geo fix-plan
 
 # 历史与对比
-node bin/dsh-geo.js history
-node bin/dsh-geo.js diff .dsh-geo/history/<before>.json .dsh-geo/latest.json
+dsh-geo history
+dsh-geo diff .dsh-geo/history/<before>.json .dsh-geo/latest.json
 
 # CI：低于阈值时退出码 3
-node bin/dsh-geo.js scan https://journal123.com --save --fail-under 80
+dsh-geo scan https://journal123.com --save --fail-under 80
 ```
 
 `scan --json` 输出 `{ scan, score }`（加了 `--save` 还会有 `saved` 与 `diff`），同一站点与 `--now` 下两次输出逐字节一致。
 
-完整参数：`node bin/dsh-geo.js --help`。CI 示例见 [docs/CI.md](docs/CI.md)。
+CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-geo --help`。CI 示例见 [docs/CI.md](docs/CI.md)。
 
 退出码：`0` 完成，`1` 运行错误，`2` 用法错误，`3` 低于 `--fail-under`。
 
@@ -153,7 +161,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 - **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
 - **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@1`。
 - **面板只编辑默认值**：历史与 diff 目前通过 `.dsh-geo/` 文件、CLI 或 agent 查看，尚未做图表 UI。
-- **未发布 npm**：只支持本地目录安装。
+- **npm 上仅发布命令行与库**：作为 DSH 插件仍建议本地目录链接安装，确保读到当前 checkout。
 
 ## 开发与发布
 
