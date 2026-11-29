@@ -207,6 +207,10 @@ function renderScan(report, scan, extras = {}) {
   for (const dimension of report.dimensions) {
     lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  权重 ${dimension.weight}`);
   }
+  if (Array.isArray(report.pillars) && report.pillars.length > 0) {
+    lines.push('');
+    lines.push(report.pillars.map((pillar) => `${pillar.title} ${pillar.score}`).join('  ·  ') + '   （支柱视图）');
+  }
   for (const platform of report.platforms ?? []) {
     lines.push(`${platform.title.padEnd(14, ' ')} ${String(platform.total).padStart(5, ' ')}  ${bar(platform.total)}  平台参考分（不计入总分）`);
   }

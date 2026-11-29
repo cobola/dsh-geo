@@ -17,8 +17,8 @@ const OUTPUT = path.join(HERE, '..', 'docs', 'RULES.md');
 
 const FIXTURES = [
   { name: 'good-static', total: '100.0', grade: 'A+', pages: 5, note: '五维全部通过，用来证明满分可达' },
-  { name: 'bad-spa', total: '30.5', grade: 'F', pages: 1, note: '正文只在 JavaScript 里，抓取器看到空壳' },
-  { name: 'bad-robots', total: '77.4', grade: 'B', pages: 5, note: '内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取' },
+  { name: 'bad-spa', total: '32.4', grade: 'F', pages: 1, note: '正文只在 JavaScript 里，抓取器看到空壳' },
+  { name: 'bad-robots', total: '76.0', grade: 'B', pages: 5, note: '内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取' },
 ];
 
 function table() {
@@ -26,10 +26,10 @@ function table() {
   for (const dimension of DIMENSIONS) {
     lines.push(`### ${dimension.title}（${dimension.weight} 分）`);
     lines.push('');
-    lines.push('| 规则 ID | 权重 | 检查项 | 修复建议 |');
-    lines.push('|---|---|---|---|');
+    lines.push('| 规则 ID | 支柱 | 权重 | 检查项 | 修复建议 |');
+    lines.push('|---|---|---|---|---|');
     for (const rule of RULES.filter((entry) => entry.dimension === dimension.id)) {
-      lines.push(`| \`${rule.id}\` | ${rule.weight} | ${rule.title} | ${rule.fix.replaceAll('|', '\\|')} |`);
+      lines.push(`| \`${rule.id}\` | ${rule.pillar.toUpperCase()} | ${rule.weight} | ${rule.title} | ${rule.fix.replaceAll('|', '\\|')} |`);
     }
     lines.push('');
   }
@@ -53,7 +53,7 @@ export function renderRulesDoc() {
 
 ## 2. 规则表
 
-共 ${RULES.length} 条规则。每条规则的通过条件、证据格式与失败阈值都在 \`lib/rules.js\` 的 \`evaluate()\` 中，运行时会把证据写进报告（\`findings[].evidence\`），因此报告本身就能说明为什么得分。
+共 ${RULES.length} 条规则，分归三个支柱：SEO ${RULES.filter((r) => r.pillar === 'seo').length} 条、AEO ${RULES.filter((r) => r.pillar === 'aeo').length} 条、GEO ${RULES.filter((r) => r.pillar === 'geo').length} 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 \`lib/rules.js\` 的 \`evaluate()\` 中，运行时会把证据写进报告（\`findings[].evidence\`），因此报告本身就能说明为什么得分。
 
 ${table()}
 ## 3. fixture 与基线分数

@@ -167,7 +167,7 @@ const scanOutputSchema = {
   additionalProperties: false,
   required: [
     'url', 'scannedAt', 'pages', 'total', 'grade', 'gradeLabel', 'counts',
-    'dimensions', 'topActions', 'platforms', 'blockedByRobots', 'paths',
+    'dimensions', 'topActions', 'pillars', 'platforms', 'blockedByRobots', 'paths',
   ],
   properties: {
     url: { type: 'string' },
@@ -179,6 +179,7 @@ const scanOutputSchema = {
     counts: countsSchema,
     dimensions: { type: 'array', items: { type: 'object', additionalProperties: true } },
     topActions: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    pillars: { type: 'array', items: { type: 'object', additionalProperties: true } },
     platforms: { type: 'array', items: { type: 'object', additionalProperties: true } },
     blockedByRobots: { type: 'boolean' },
     comparison: { type: 'object', additionalProperties: true },
@@ -209,6 +210,9 @@ function scanRender(args, value) {
   lines.push('');
   for (const dimension of value.dimensions) {
     lines.push(`- ${dimension.title}: ${dimension.score} (weight ${dimension.weight})`);
+  }
+  if (Array.isArray(value.pillars) && value.pillars.length > 0) {
+    lines.push(`- pillars: ${value.pillars.map((pillar) => `${pillar.title} ${pillar.score}`).join(' · ')}`);
   }
   for (const platform of value.platforms ?? []) {
     lines.push(`- ${platform.title} (platform, not in Core score): ${platform.total}`);
@@ -273,6 +277,10 @@ export function scanPresentation(value) {
       title: dimension.title,
       score: dimension.score,
       weight: dimension.weight,
+    })),
+    pillars: (value.pillars ?? []).map((pillar) => ({
+      title: pillar.title,
+      score: pillar.score,
     })),
     platforms: (value.platforms ?? []).map((platform) => ({
       title: platform.title,
@@ -373,6 +381,7 @@ export function apply(ctx, config) {
         counts: summary.counts,
         dimensions: summary.dimensions,
         topActions: summary.topActions,
+        pillars: summary.pillars,
         platforms: summary.platforms,
         blockedByRobots: Boolean(scan.blockedByRobots),
         paths,

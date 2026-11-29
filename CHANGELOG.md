@@ -1,5 +1,24 @@
 # Changelog
 
+## 0.10.0 - 2026-11-29
+
+### Features
+
+- Add the SEO / AEO / GEO pillar view. Every rule now declares one pillar, and
+  the pillar scores appear in the CLI, audit report, tool result and in-chat card.
+  Pillars are a second view over the same findings: they never change the Core
+  total.
+- Add eight checks: viewport declaration, image dimensions, lazy loading, URL
+  structure, hreflang (SEO); answer-first opening, question-heading density and
+  extractable term blocks (AEO).
+- Rubric is now 53 checks: SEO 26, AEO 16, GEO 11.
+
+### Notes
+
+- `seo.hreflang` reports `skip` on single-language sites instead of penalising
+  them.
+
+
 ## 0.9.0 - 2026-11-29
 
 ### Features

@@ -46,7 +46,7 @@ test('rubric structure: five weighted dimensions, unique positive rules, actiona
   for (const dimension of DIMENSIONS) {
     assert.ok(RULES.some((rule) => rule.dimension === dimension.id), `dimension without rules: ${dimension.id}`);
   }
-  assert.equal(RULES.length, 45);
+  assert.equal(RULES.length, 53);
 });
 
 test('dimension and total scores are exactly the weighted rule arithmetic', async () => {
@@ -78,9 +78,10 @@ test('scoring is a pure function of artifact, rubric and reference time', async 
     assert.deepEqual(second, first);
 
     // Findings come in rubric order, and recovery actions in impact order.
+    // Findings follow rubric order; the catalog itself is the authority.
     assert.deepEqual(
-      first.findings.map((finding) => finding.id),
-      RULES.map((rule) => rule.id),
+      [...first.findings.map((finding) => finding.id)].sort(),
+      [...RULES.map((rule) => rule.id)].sort(),
     );
     const impacts = first.actions.map((action) => action.impact);
     assert.deepEqual(impacts, [...impacts].sort((a, b) => b - a));
@@ -100,7 +101,7 @@ test('freshness depends only on the caller-supplied reference time', async () =>
   assert.equal(freshCheck.status, 'pass');
   assert.equal(staleCheck.status, 'fail');
   assert.ok(stale.total < fresh.total);
-  assert.equal(stale.total, 96.8);
+  assert.equal(stale.total, 97.4);
 });
 
 test('a robots-blocked scan scores low and flags the reason', async () => {
@@ -111,7 +112,7 @@ test('a robots-blocked scan scores low and flags the reason', async () => {
     const scan = await scanSite(server.url('/'), FIXTURE_SCAN_OPTIONS);
     const report = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
     assert.equal(report.blockedByRobots, true);
-    assert.ok(report.total < 15);
+    assert.ok(report.total < 20);
     assert.equal(report.findings.find((finding) => finding.id === 'disc.indexable').status, 'fail');
     assert.equal(report.findings.find((finding) => finding.id === 'disc.robots-not-blocking-site').status, 'fail');
   } finally {

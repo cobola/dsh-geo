@@ -59,6 +59,7 @@ window.__ModuleLoader__.load({
         cardFailed: '体检没有完成',
         cardDelta: '较上次',
         cardPlatforms: '平台参考分（不计入总分）',
+        cardPillars: '支柱（SEO / AEO / GEO）',
         cardActions: '优先修复',
       },
       en: {
@@ -103,6 +104,7 @@ window.__ModuleLoader__.load({
         cardFailed: 'The audit did not complete',
         cardDelta: 'vs previous',
         cardPlatforms: 'Platform scores (not in Core total)',
+        cardPillars: 'Pillars (SEO / AEO / GEO)',
         cardActions: 'Top fixes',
       },
     };
@@ -445,6 +447,17 @@ window.__ModuleLoader__.load({
         }, `${t('cardDelta')} ${delta.before} → ${delta.after}（${delta.totalDelta >= 0 ? '+' : ''}${delta.totalDelta}）`));
       }
 
+      const pillarRows = (meta.pillars ?? []).map((pillar) => h('div', { key: pillar.title, style: styles.cardRow },
+        h('span', { style: styles.label }, pillar.title),
+        h('div', { style: styles.barTrack },
+          h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, pillar.score))}%` } })),
+        h('span', { style: { ...styles.hint, textAlign: 'right' } }, `${pillar.score}`)));
+
+      if (pillarRows.length > 0) {
+        children.push(h('div', { key: 'pillars', style: { marginTop: 6 } },
+          h('div', { style: styles.sectionLabel }, t('cardPillars')),
+          pillarRows));
+      }
       if (dimensionRows.length > 0) children.push(h('div', { key: 'dimensions' }, dimensionRows));
       if (platformRows.length > 0) {
         children.push(h('div', { key: 'platforms', style: { marginTop: 6 } },

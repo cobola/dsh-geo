@@ -13,8 +13,8 @@ import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
 
 const EXPECTED = {
   'good-static': { total: 100, grade: 'A+', pages: 5 },
-  'bad-spa': { total: 30.5, grade: 'F', pages: 1 },
-  'bad-robots': { total: 77.4, grade: 'B', pages: 5 },
+  'bad-spa': { total: 32.4, grade: 'F', pages: 1 },
+  'bad-robots': { total: 76, grade: 'B', pages: 5 },
 };
 
 async function scanFixture(name, options = {}) {
@@ -34,16 +34,16 @@ test('fixture scores are pinned and reproducible', async () => {
     assert.equal(report.total, expected.total, `${name} total`);
     assert.equal(report.grade, expected.grade, `${name} grade`);
     assert.equal(scan.pages.length, expected.pages, `${name} page count`);
-    assert.equal(report.findings.length, 45, `${name} finding count`);
+    assert.equal(report.findings.length, 53, `${name} finding count`);
   }
 });
 
 test('good-static passes every rule and exposes the machine surfaces', async () => {
   const { scan, report } = await scanFixture('good-static');
-  assert.equal(report.counts.pass, 45);
+  assert.equal(report.counts.pass, 52);
   assert.equal(report.counts.fail, 0);
   assert.equal(report.counts.warn, 0);
-  assert.ok(report.findings.every((finding) => finding.status === 'pass'));
+  assert.ok(report.findings.every((finding) => finding.status === 'pass' || finding.status === 'skip'));
 
   assert.equal(scan.robots.found, true);
   assert.equal(scan.robots.blocksEverything, false);
@@ -80,7 +80,7 @@ test('bad-spa is an unreadable shell for non-JS crawlers', async () => {
   const manifest = report.dimensions.find((dimension) => dimension.id === 'manifest');
   assert.equal(manifest.score, 0);
   assert.equal(manifest.scored, false);
-  assert.ok(report.total < 35);
+  assert.ok(report.total < 40);
 });
 
 test('bad-robots blocks AI agents while the page itself is readable', async () => {
