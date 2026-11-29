@@ -23,7 +23,7 @@
 | 会话内结果卡 | 模型调用 `geo_scan` / `geo_fix_plan` 后，对话中直接显示分数、五维、平台参考分与优先修复，不用另开页面 |
 | `geo_fix_plan`（DSH 工具） | 把最近一次（或指定的）报告变成按影响力排序的修复清单 |
 | **设置 → GEO 体检**（面板） | 修改抓取页数、robots 策略、限速、超时、体积上限、报告目录、私有目标开关 |
-| CLI（`dsh-geo`） | `scan` / `ci` / `mcp` / `fix-plan` / `history` / `diff`，支持 `--json` 与 `--fail-under` |
+| CLI（`dsh-geo`） | `scan` / `ci` / `mcp` / `generate-llms` / `generate-faq` / `fix-plan` / `history` / `diff` |
 | MCP server | `npx -y @cobola/dsh-geo mcp`，给 Cursor / Claude Code 等客户端直接调用 |
 
 报告固定在会话工作区的 `.dsh-geo/` 下；报告可能包含页面正文摘录，上传 CI artifact 前请先审阅内容：
@@ -167,7 +167,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.8.0
+- uses: cobola/dsh-geo@v0.9.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
@@ -200,6 +200,22 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 | 机器说明书 | 15 | llms.txt、结构化数据、OpenGraph、feed、Link 提示 |
 
 45 条可审计检查，维度内按权重归一化；`pass` 计 1、`warn` 计 0.5、`fail` 计 0、`skip` 移出分母。总分是五维加权平均。完整规则、阈值与修复建议见 **[docs/RULES.md](docs/RULES.md)**（由 `lib/rules.js` 生成）。
+
+### 内容生成器（可选）
+
+```sh
+dsh-geo generate-llms https://journal123.com --out llms.txt
+dsh-geo generate-faq  https://journal123.com --out faq.json
+```
+
+两者都**只从真实抓取的页面里提取**：llms.txt 的分节来自页面真实标题与锚点，FAQ 的答案是那个小节自己的正文。站点没有可用的问句时，不生成 FAQ，退出码 `4`。
+
+需要说清楚的两条平台事实，生成的文件里也会写明：
+
+- **Google Search 不使用 llms.txt**，它服务于其他 agent 与工具；
+- **Google 在 2023-08 把 FAQ 富媒体结果限制到权威政府/健康站点**，绝大多数站点已拿不到，这段标记仍合法但不再是富媒体机会。
+
+细节见 [docs/GENERATORS.md](docs/GENERATORS.md)。
 
 ### 平台适配：单独计分，不进 Core 总分
 
@@ -263,6 +279,8 @@ lib/ci.js           CI 审计、基线与质量门禁
 lib/mcp.js          stdio MCP server（零依赖手写 JSON-RPC）
 bin/dsh-geo-mcp.js  MCP 二进制入口
 docs/MCP.md         MCP 用法与协议行为
+docs/GENERATORS.md  生成器：只提取，不编造
+lib/generate.js     llms.txt 与 FAQ JSON-LD 生成器
 action.yml          GitHub composite action
 lib/score.js        评分聚合（纯函数）
 lib/report.js       报告/修复清单/diff 生成

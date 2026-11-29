@@ -71,11 +71,11 @@ test('initialize handshake returns protocol version and tool capability', async 
   });
 });
 
-test('tools/list advertises the three tools with input schemas', async () => {
+test('tools/list advertises every tool with input schemas', async () => {
   await withServer(async ({ ask }) => {
     const response = await ask({ jsonrpc: '2.0', id: 2, method: 'tools/list' });
     const names = response.result.tools.map((tool) => tool.name);
-    assert.deepEqual(names, ['geo_scan', 'geo_fix_plan', 'geo_history']);
+    assert.deepEqual(names, ['geo_scan', 'geo_fix_plan', 'geo_generate_llms', 'geo_generate_faq', 'geo_history']);
     const scan = response.result.tools.find((tool) => tool.name === 'geo_scan');
     assert.deepEqual(scan.inputSchema.required, ['url']);
     assert.match(scan.description, /never edits the site/);
@@ -199,6 +199,43 @@ test('summariseScanForModel names every dimension and platform', async () => {
 test('MCP tool descriptions carry no hidden promises', () => {
   for (const tool of MCP_TOOLS) {
     assert.doesNotMatch(tool.description, /guarantee|rank higher|will be cited|boost/i, tool.name);
-    assert.match(tool.description, /never edits the site|does not change the site|List recent saved audits/);
+    assert.match(
+      tool.description,
+      /never edits the site|does not change the site|does not use llms\.txt|does not earn rich results|List recent saved audits|not a fix/i,
+      tool.name,
+    );
   }
+});
+
+test('generator tools build content from the site and state their limits', async () => {
+  const server = await startFixtureServer('good-static');
+  await withServer(async ({ ask }) => {
+    const llms = await ask({
+      jsonrpc: '2.0', id: 20, method: 'tools/call',
+      params: { name: 'geo_generate_llms', arguments: { url: server.url('/'), now: FIXTURE_SCAN_OPTIONS.now.toISOString() } },
+    });
+    const llmsText = llms.result.content[0].text;
+    assert.match(llmsText, /^# /);
+    assert.match(llmsText, /Google Search does not use this file/);
+    assert.match(llmsText, /Review before publishing/);
+
+    const faq = await ask({
+      jsonrpc: '2.0', id: 21, method: 'tools/call',
+      params: { name: 'geo_generate_faq', arguments: { url: server.url('/'), now: FIXTURE_SCAN_OPTIONS.now.toISOString() } },
+    });
+    const faqText = faq.result.content[0].text;
+    assert.match(faqText, /"@type": "FAQPage"/);
+    assert.match(faqText, /August 2023/);
+  }).finally(async () => { await server.close(); });
+});
+
+test('generate-faq exits 4 when the site has no answerable question', async () => {
+  const server = await startFixtureServer('bad-spa');
+  await withServer(async ({ ask }) => {
+    const faq = await ask({
+      jsonrpc: '2.0', id: 22, method: 'tools/call',
+      params: { name: 'geo_generate_faq', arguments: { url: server.url('/'), now: FIXTURE_SCAN_OPTIONS.now.toISOString() } },
+    });
+    assert.match(faq.result.content[0].text, /No question-shaped heading/);
+  }).finally(async () => { await server.close(); });
 });

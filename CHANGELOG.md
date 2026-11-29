@@ -1,5 +1,35 @@
 # Changelog
 
+## 0.9.0 - 2026-11-29
+
+### Features
+
+- Add `generate-llms` and `generate-faq` (CLI) plus `geo_generate_llms` and
+  `geo_generate_faq` (MCP): build an llms.txt and FAQPage JSON-LD from the pages
+  that were actually crawled.
+- Section extraction now groups each heading with the prose and lists that
+  follow it, which both generators read.
+
+### Fixes
+
+- The content container is now the largest `<article>`/`<main>` rather than the
+  first one. A decorative card placed before the real content used to make a
+  content-rich page look like a JavaScript shell (journal123.com scored 79.3
+  instead of 71.9 after this fix, because the false "content depends on
+  JavaScript" finding disappeared).
+
+### Boundaries
+
+- Both generators only extract: llms.txt sections come from real headings and
+  anchors, FAQ answers are each section's own prose, and a missing meta
+  description is stated rather than invented.
+- A site with no question-shaped heading that has a real answer yields no FAQ
+  document (exit code 4) instead of a fabricated one.
+- Both outputs state that Google Search does not use llms.txt, and that Google
+  restricted FAQ rich results to authoritative government and health sites in
+  August 2023.
+
+
 ## 0.8.0 - 2026-11-29
 
 ### Features

@@ -1,6 +1,6 @@
 {
   "name": "@cobola/dsh-geo",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "description": "Read-only, reproducible GEO/SEO website audits for DeepSeek Harness: inspect crawlability and citation-ready structure, return evidence and prioritized fixes, and never edit the site or promise rankings.",
   "license": "Apache-2.0",
   "repository": {

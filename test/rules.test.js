@@ -231,3 +231,21 @@ test('many raw-text elements stay linear, not quadratic', () => {
   assert.equal(facts.h1Count, 1);
   assert.match(facts.text, /content/);
 });
+
+test('the content container is the largest semantic container, not the first', () => {
+  // A decorative <article> card first, real content in a later <main>.
+  const html = `<html><body>
+    <article><h2>Card</h2><p>short teaser</p></article>
+    <main><h1>Real title</h1><p>${'正文内容。'.repeat(120)}</p></main>
+  </body></html>`;
+  const facts = analyzeHtml(html, 'https://example.test/');
+  assert.ok(facts.contentLength > 600, `expected the main content, got ${facts.contentLength}`);
+  assert.ok(facts.contentText.includes('Real title'));
+  assert.ok(!facts.contentText.includes('short teaser'), 'the teaser card is not treated as the content');
+});
+
+test('a page with no meaningful semantic container falls back to the body', () => {
+  const html = `<html><body><div><h1>Title</h1><p>${'内容。'.repeat(150)}</p></div></body></html>`;
+  const facts = analyzeHtml(html, 'https://example.test/');
+  assert.ok(facts.contentLength >= facts.textLength * 0.9);
+});

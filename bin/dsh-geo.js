@@ -27,6 +27,8 @@ Usage:
   dsh-geo scan <url> [options]
   dsh-geo ci <url> [options]
   dsh-geo mcp                Serve the Model Context Protocol over stdio.
+  dsh-geo generate-llms <url> [--out <path>]
+  dsh-geo generate-faq <url> [--out <path>]
   dsh-geo fix-plan [options]
   dsh-geo history [options]
   dsh-geo diff <before.json> <after.json> [--json]
@@ -36,6 +38,15 @@ mcp:
   Runs an MCP stdio server exposing geo_scan, geo_fix_plan and geo_history.
   Register it in an MCP client as: npx -y @cobola/dsh-geo mcp
   Reports are written to <cwd>/.dsh-geo/ for the directory you start it in.
+
+generate-llms / generate-faq:
+  Build content from the pages that were actually crawled. Nothing is invented:
+  llms.txt sections come from real headings, and FAQ answers are each
+  section's own prose. Google Search does not use llms.txt, and FAQ rich
+  results have been limited to authoritative government and health sites since
+  August 2023; both outputs say so in their own text.
+  Exit code 4 when a FAQ document cannot be built because the site has no
+  question-shaped heading with a real answer.
 
 ci options (for CI jobs):
   --baseline <path>      Compare against a committed baseline report.
@@ -100,6 +111,7 @@ function defaults() {
     jsonFile: null,
     reportFile: null,
     baselineOut: null,
+    out: null,
   };
 }
 
@@ -107,6 +119,7 @@ const VALUE_OPTIONS = new Set([
   'dir', 'fail-under', 'max-pages', 'now', 'timeout', 'rate-limit',
   'user-agent', 'report', 'limit',
   'baseline', 'max-regression', 'summary-file', 'json-file', 'report-file', 'write-baseline',
+  'out',
 ]);
 
 function parseArgs(argv) {
@@ -154,6 +167,7 @@ function parseArgs(argv) {
       case 'json-file': options.jsonFile = value; break;
       case 'report-file': options.reportFile = value; break;
       case 'write-baseline': options.baselineOut = value; break;
+      case 'out': options.out = value; break;
       default: throw new Error(`Unknown option: --${key}`);
     }
   }
@@ -169,7 +183,7 @@ function validate(options, commandName) {
   }
   if (options.now !== null && !Number.isFinite(Date.parse(options.now))) throw new Error(`--now is not a valid ISO time: ${options.now}`);
   if (!Number.isInteger(options.limit) || options.limit < 1) throw new Error('--limit must be a positive integer');
-  if (!['scan', 'ci'].includes(commandName) && (options.maxPages !== 6 || options.now !== null || !options.respectRobots
+  if (!['scan', 'ci', 'generate-llms', 'generate-faq'].includes(commandName) && (options.maxPages !== 6 || options.now !== null || !options.respectRobots
     || options.allowPrivate || options.insecureTls || options.timeoutMs !== 10_000 || options.rateLimitMs !== 250)) {
     throw new Error(`Scan-only options are not accepted by "${commandName}"`);
   }
@@ -408,10 +422,60 @@ async function commandMcp(positionals, options) {
   return 0;
 }
 
+async function commandGenerate(positionals, options) {
+  const kind = options.generateKind;
+  if (kind !== 'llms' && kind !== 'faq') throw new Error(`Unknown generator: ${kind}`);
+  const url = positionals[0];
+  if (!url) throw new Error('Missing <url>');
+
+  const { auditSite } = await import('../lib/audit.js');
+  const { generateLlmsTxt, generateFaqJsonLd, FAQ_NOTE } = await import('../lib/generate.js');
+  const { scan } = await auditSite(url, {
+    maxPages: options.maxPages,
+    respectRobots: options.respectRobots,
+    allowPrivate: options.allowPrivate,
+    insecureTls: options.insecureTls,
+    timeoutMs: options.timeoutMs,
+    rateLimitMs: options.rateLimitMs,
+    userAgent: options.userAgent,
+    now: options.now ?? undefined,
+  });
+
+  if (kind === 'llms') {
+    const result = generateLlmsTxt(scan);
+    if (options.out) {
+      await fs.mkdir(path.dirname(path.resolve(options.out)), { recursive: true });
+      await fs.writeFile(path.resolve(options.out), result.content, 'utf8');
+      process.stderr.write(`dsh-geo: wrote ${options.out} (${result.links} links from ${result.sourcePages} page(s))\n`);
+    } else {
+      process.stdout.write(result.content);
+    }
+    return 0;
+  }
+
+  const result = generateFaqJsonLd(scan);
+  if (!result.json) {
+    process.stderr.write(`dsh-geo: ${result.skipped}\n`);
+    return 4;
+  }
+  const output = `${JSON.stringify(result.json, null, 2)}\n`;
+  process.stderr.write(`dsh-geo: ${FAQ_NOTE}\n`);
+  if (options.out) {
+    await fs.mkdir(path.dirname(path.resolve(options.out)), { recursive: true });
+    await fs.writeFile(path.resolve(options.out), output, 'utf8');
+    process.stderr.write(`dsh-geo: wrote ${options.out} (${result.items.length} item(s))\n`);
+  } else {
+    process.stdout.write(output);
+  }
+  return 0;
+}
+
 const COMMANDS = {
   scan: commandScan,
   ci: commandCi,
   mcp: commandMcp,
+  'generate-llms': (pos, opts) => commandGenerate(pos, { ...opts, generateKind: 'llms' }),
+  'generate-faq': (pos, opts) => commandGenerate(pos, { ...opts, generateKind: 'faq' }),
   'fix-plan': commandFixPlan,
   history: commandHistory,
   diff: commandDiff,
@@ -447,7 +511,7 @@ async function main(argv) {
     validate(parsed.options, name);
     return await handler(positionals, parsed.options);
   } catch (error) {
-    const usageError = /Missing <url>|Unexpected argument|Scan-only options|diff needs exactly/.test(error.message);
+    const usageError = /Missing <url>|Unexpected argument|Scan-only options|diff needs exactly|Unknown generator/.test(error.message);
     process.stderr.write(`dsh-geo: ${error.message}\n`);
     return usageError ? 2 : 1;
   }
