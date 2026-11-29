@@ -167,7 +167,7 @@ const scanOutputSchema = {
   additionalProperties: false,
   required: [
     'url', 'scannedAt', 'pages', 'total', 'grade', 'gradeLabel', 'counts',
-    'dimensions', 'topActions', 'blockedByRobots', 'paths',
+    'dimensions', 'topActions', 'platforms', 'blockedByRobots', 'paths',
   ],
   properties: {
     url: { type: 'string' },
@@ -179,6 +179,7 @@ const scanOutputSchema = {
     counts: countsSchema,
     dimensions: { type: 'array', items: { type: 'object', additionalProperties: true } },
     topActions: { type: 'array', items: { type: 'object', additionalProperties: true } },
+    platforms: { type: 'array', items: { type: 'object', additionalProperties: true } },
     blockedByRobots: { type: 'boolean' },
     comparison: { type: 'object', additionalProperties: true },
     paths: { type: 'object', additionalProperties: true },
@@ -208,6 +209,9 @@ function scanRender(args, value) {
   lines.push('');
   for (const dimension of value.dimensions) {
     lines.push(`- ${dimension.title}: ${dimension.score} (weight ${dimension.weight})`);
+  }
+  for (const platform of value.platforms ?? []) {
+    lines.push(`- ${platform.title} (platform, not in Core score): ${platform.total}`);
   }
   if (value.blockedByRobots) {
     lines.push('');
@@ -309,6 +313,7 @@ export function apply(ctx, config) {
         counts: summary.counts,
         dimensions: summary.dimensions,
         topActions: summary.topActions,
+        platforms: summary.platforms,
         blockedByRobots: Boolean(scan.blockedByRobots),
         paths,
       };

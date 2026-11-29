@@ -10,7 +10,7 @@
 4. **Baidu**：百度搜索资源平台和 Baiduspider 的官方事项；
 5. **Crawler controls**：OpenAI、Perplexity 等公开 crawler/robots 控制。
 
-profile 是证据和检查边界，不自动改变 Core 总分。只有用户显式启用某个平台 profile，平台专属 finding 才显示。
+profile 是证据和检查边界，**不改变 Core 总分**。平台分数在报告、CLI 和看板中单独显示，并明确标注“不等于该平台的排名或引用结果”。
 
 ## 证据等级
 
@@ -26,15 +26,26 @@ profile 是证据和检查边界，不自动改变 Core 总分。只有用户显
 |---|---|---|---|
 | Core | implemented | — | 通用抓取、索引、结构、实体 |
 | Google | implemented | [Google AI Search guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | Googlebot、Search 技术要求、Google 不需要的 GEO hacks 边界 |
-| Bing | source-mapped | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)、[robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240)、[IndexNow](https://www.bing.com/indexnow) | Bingbot、Copilot grounding、data-nosnippet、IndexNow |
+| Bing | implemented (v0.3.0) | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)、[robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240)、[Sitemaps in AI search](https://blogs.bing.com/webmaster/July-2025/Keep-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search) | Bingbot / BingPreview 可达性、页面级 bingbot 指令、sitemap、站长验证标识、data-nosnippet |
 | Baidu | source-mapped | [百度 SEO 指南](https://ziyuan.baidu.com/college/articleinfo?id=193undefinedpage%3D1&page=6)、[抓取友好](https://ziyuan.baidu.com/college/courseinfo?id=1399) | Baiduspider、资源平台、sitemap/提交；百度 AI 引用未公开 |
 | OpenAI | source-mapped | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) | OAI-SearchBot 与 GPTBot 分离控制 |
 | Perplexity | source-mapped | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | crawler 身份、robots 与抓取可达性 |
 
+## Bing profile 规则（已实现）
+
+| 规则 | 权重 | 检查内容 |
+|---|---|---|
+| `bing.bingbot-access` | 4 | Bingbot 是否被 robots.txt 允许；BingPreview 是否被禁 |
+| `bing.bingbot-directives` | 2 | 页面级 `meta name="bingbot"` 与 `X-Robots-Tag` 是否误用 noindex/nosnippet |
+| `bing.sitemap` | 2 | 是否有 Bing 可用的 XML sitemap |
+| `bing.webmaster-verification` | 1 | 是否存在 `msvalidate.01` 站长验证标识（可选） |
+| `bing.snippet-controls` | 1 | 是否使用 Bing 支持的 `data-nosnippet` 做局部摘要控制（可选） |
+
+源码：[lib/platforms/bing.js](../lib/platforms/bing.js)。
+
 ## 下一步实现顺序
 
-1. 把当前 `lib/profiles.js` 作为证据注册表暴露给报告和面板；
-2. 加 `--profile google|bing|baidu|openai|perplexity`，默认只启用 Core + Google；
-3. 先实现 Bing 的官方事项（Bingbot、data-nosnippet、IndexNow 可发现性），但单独显示 profile 分数；
-4. 实现 Baidu Search profile，不声称百度 AI 引用规则已知；
-5. 后续接 Search Console / Bing Webmaster / 百度平台数据时，放入独立“效果数据”模块，不混入 HTML 结构评分。
+1. 实现 Baidu Search profile（Baiduspider、robots、sitemap/提交、页面直出），不声称百度 AI 引用规则已知；
+2. OpenAI / Perplexity 只做 crawler 与 robots 控制检查；
+3. 把 `lib/profiles.js` 的成熟度字段同步到看板，让用户看到每个平台覆盖了什么；
+4. 后续接 Search Console / Bing Webmaster / 百度平台数据时，放入独立“效果数据”模块，不混入 HTML 结构评分。

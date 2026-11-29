@@ -26,7 +26,7 @@ A package maintainer must configure the trust relationship on npmjs.com:
 8. Save the trusted publisher configuration.
 
 npm requires a package settings page to configure this relationship. Since
-`@cobola/dsh-geo@0.2.0` has not yet been published, the package may not have a settings
+`@cobola/dsh-geo@0.3.0` has not yet been published, the package may not have a settings
 page yet. If npm does not allow adding a trusted publisher before the first
 version exists, make one initial manual publication from a maintainer machine
 with npm 2FA enabled, then immediately add the trusted publisher and use OIDC
@@ -41,11 +41,11 @@ delete and recreate the configuration.
 1. Update `package.json` version and `CHANGELOG.md`.
 2. Run `npm ci`, `npm test`, `npm run docs`, and `npm pack --dry-run`.
 3. Commit and push the release changes to `main`.
-4. Create and push a matching version tag, for example:
+4. Create and push a matching version tag, e.g.
 
    ```sh
-   git tag -a v0.2.1 -m "Release @cobola/dsh-geo v0.2.1"
-   git push origin v0.2.1
+   git tag -a v0.3.0 -m "Release @cobola/dsh-geo v0.3.0"
+   git push origin v0.3.0
    ```
 
 5. GitHub Actions verifies the package and publishes it to npm using OIDC.

@@ -159,6 +159,9 @@ function renderScan(report, scan, extras = {}) {
   for (const dimension of report.dimensions) {
     lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  权重 ${dimension.weight}`);
   }
+  for (const platform of report.platforms ?? []) {
+    lines.push(`${platform.title.padEnd(14, ' ')} ${String(platform.total).padStart(5, ' ')}  ${bar(platform.total)}  平台参考分（不计入总分）`);
+  }
   if (report.blockedByRobots) {
     lines.push('');
     lines.push('robots.txt 拒绝了扫描 UA，未抓取任何页面。用 --no-robots 可在本地显式绕过。');

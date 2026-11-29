@@ -147,6 +147,8 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 
 ## 评分模型
 
+### Core：五维结构体检
+
 | 维度 | 权重 | 回答的问题 |
 |---|---|---|
 | 可发现性 | 25 | 爬虫能否找到、抓取并索引页面 |
@@ -157,7 +159,16 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 
 45 条可审计检查，维度内按权重归一化；`pass` 计 1、`warn` 计 0.5、`fail` 计 0、`skip` 移出分母。总分是五维加权平均。完整规则、阈值与修复建议见 **[docs/RULES.md](docs/RULES.md)**（由 `lib/rules.js` 生成）。
 
-平台边界与官方来源见 **[docs/GOOGLE.md](docs/GOOGLE.md)** 和 **[docs/PROFILES.md](docs/PROFILES.md)**。当前默认运行 Core + Google 检查；Bing、百度、OpenAI、Perplexity 目前只是有来源的 profile 规划，不可在当前版本启用，也不把未公开的引用排序公式当成规则。
+### 平台适配：单独计分，不进 Core 总分
+
+| Profile | 状态 | 覆盖内容 |
+|---|---|---|
+| Google | 已实现（作为 Core 的规范边界） | Googlebot、Search 技术要求、Google 明确不需要的 GEO 手段 |
+| Bing / Copilot | 已实现 | Bingbot / BingPreview 可达性、页面级 bingbot 指令、sitemap、站长验证、`data-nosnippet` |
+| 百度 | 规划中 | Baiduspider、资源平台、sitemap 与提交；百度 AI 引用标准未公开 |
+| OpenAI / Perplexity | 规划中 | crawler 与 robots 控制检查 |
+
+平台分在报告、CLI 与看板中单独显示，**从不计入 Core 总分**，也不代表任何平台的排名或引用结果。规则与官方来源见 [docs/PROFILES.md](docs/PROFILES.md)，Google 边界见 [docs/GOOGLE.md](docs/GOOGLE.md)。
 
 fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 
@@ -188,7 +199,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 ## 开发与发布
 
 ```sh
-npm test        # 运行完整测试套件，验证规则、工具、存储、面板、CLI 与安全边界
+npm test        # 运行完整测试套件，验证规则、平台、工具、存储、面板、CLI 与安全边界
 npm run docs    # 规则改动后重新生成 docs/RULES.md
 ```
 
@@ -203,7 +214,8 @@ lib/fetch.js        SSRF 防护 + 限额 HTTP 传输
 lib/robots.js       robots.txt 解析
 lib/html.js         无依赖 HTML 解析与事实抽取
 lib/scan.js         抓取流程
-lib/rules.js        45 条规则（唯一事实源）
+lib/rules.js        45 条 Core 规则（唯一事实源）
+lib/platforms/      平台 profile（Bing 已实现）
 lib/score.js        评分聚合（纯函数）
 lib/report.js       报告/修复清单/diff 生成
 lib/audit.js        工具与 CLI 共用的高层动作

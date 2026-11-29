@@ -76,6 +76,7 @@ window.__ModuleLoader__.load({
         dashUpdated: '更新于',
         dashNoData: '暂无数据',
         dashScans: '次扫描',
+        dashPlatforms: '平台适配（参考，不计入总分）',
       },
       en: {
         nav: 'Website visibility audit',
@@ -136,6 +137,7 @@ window.__ModuleLoader__.load({
         dashUpdated: 'Updated',
         dashNoData: 'No data yet',
         dashScans: 'scans',
+        dashPlatforms: 'Platform profiles (reference, not in Core score)',
       },
     };
 
@@ -562,6 +564,16 @@ window.__ModuleLoader__.load({
               dimension.scored === false ? '—' : `${dimension.score}`,
               diff === null || dimension.scored === false ? '' : ` (${signed(diff)})`));
         })));
+
+      if ((current.platforms ?? []).length > 0) {
+        children.push(h('div', { key: 'platforms', style: styles.card },
+          h('div', { style: styles.sectionLabel }, t('dashPlatforms')),
+          current.platforms.map((platform) => h('div', { key: platform.id, style: styles.dashRow },
+            h('span', { style: styles.label }, platform.title),
+            h('div', { style: styles.barTrack },
+              h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, platform.total))}%` } })),
+            h('span', { style: { ...styles.hint, textAlign: 'right' } }, `${platform.total}`)))));
+      }
 
       if ((dashboard.actions ?? []).length > 0) {
         children.push(h('div', { key: 'actions', style: styles.card },
