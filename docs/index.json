@@ -1,0 +1,30 @@
+{
+  "format": 1,
+  "title": { "en": "dsh-geo plugin index", "zh": "dsh-geo 插件源" },
+  "description": {
+    "en": "Website visibility audit for DeepSeek Harness: deterministic GEO/SEO checks, evidence and prioritized fixes.",
+    "zh": "DeepSeek Harness 的网站可见性体检：确定性 GEO/SEO 检查、证据与按影响排序的修复清单。"
+  },
+  "plugins": [
+    {
+      "name": "@cobola/dsh-geo",
+      "title": { "en": "Website visibility audit", "zh": "网站可见性体检" },
+      "description": {
+        "en": "Audit crawlability, parseability and citation-ready structure, then verify repairs with a re-scan.",
+        "zh": "检查站点可抓取性、可解析性与可引用结构，修改后再复扫验证。"
+      },
+      "icon": "icons/geo.svg",
+      "author": "cobola",
+      "homepage": "https://github.com/cobola/dsh-geo#readme",
+      "repository": { "url": "https://github.com/cobola/dsh-geo" },
+      "versions": [
+        {
+          "version": "0.2.0",
+          "publishTimestamp": 1795933236,
+          "source": { "type": "npm" },
+          "engines": { "dsh": ">=0.2.2-rc.5 <0.3.0" }
+        }
+      ]
+    }
+  ]
+}

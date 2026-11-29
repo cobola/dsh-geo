@@ -33,6 +33,24 @@
 
 ## 安装
 
+### 在 DSH 中通过插件源安装
+
+本仓库附带一个可直接添加的 DSH 插件索引（Discover）：
+
+```text
+https://cobola.github.io/dsh-geo/index.json
+```
+
+步骤：
+
+1. **Plugins → Experimental plugins → Custom plugin indexes** 打开 Discover；
+2. **Discover → Add index source**，粘贴上面的 URL；
+3. 在 dsh-geo 卡片上点 **Install**。
+
+这会从 npm 安装 `@cobola/dsh-geo@0.2.0`，并注册插件 bundle。
+
+### 从 npm 安装（命令行）
+
 从 npm 安装（命令行）：
 
 ```sh

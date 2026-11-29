@@ -64,5 +64,16 @@
   },
   "dependencies": {
     "@deepseek-ai/schemastery": "^3.19.0"
-  }
+  },
+  "keywords": [
+    "deepseek",
+    "deepseek-harness",
+    "dsh",
+    "dsh-plugin",
+    "geo",
+    "seo",
+    "website-audit",
+    "ai-search",
+    "llms"
+  ]
 }
