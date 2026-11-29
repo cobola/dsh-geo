@@ -12,6 +12,19 @@ or guarantee of AI citations.
 Please open an issue before large changes. Small bug fixes, fixture additions,
 documentation improvements, and source-backed rule improvements are welcome.
 
+## Release policy
+
+Releases follow the milestones in [MILESTONES.md](MILESTONES.md):
+
+```text
+0.M.0   a milestone: one group of capabilities that is complete for users
+0.M.N   a small fix after that milestone (N from 1): bugs, copy, dependencies
+```
+
+One feature is not one version. Commit to `main` freely, but a tag and an npm
+publish require a maintainer's explicit go-ahead — see the rule in
+MILESTONES.md for what qualifies.
+
 ## Development setup
 
 ```sh

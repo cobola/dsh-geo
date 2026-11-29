@@ -329,7 +329,8 @@ export function apply(ctx, config) {
     name: 'geo_scan',
     description: [
       'Use this whenever the user asks how their own website looks to search engines or AI answer engines, how to improve its GEO/SEO/AEO readiness, why it is not being cited or indexed, or what to fix first.',
-      'Typical requests it answers: “我这个站的 GEO 得分怎么样”, “我的站怎么优化”, “为什么 AI 搜不到我们”, “发布前检查一下站点结构”. The user does not need to say “scan” and does not need to supply a URL — when they refer to “my site”, omit url and the tool resolves the site from the workspace, reporting which source it used.',
+      'Matches requests in any language. Chinese examples: “我这个站的 GEO 得分怎么样”, “我的站怎么优化”, “为什么 AI 搜不到我们”, “发布前检查一下站点结构”, “帮我看看站点体检”. English examples: “how does my site score”, “why is my site not cited”, “audit my site before launch”, “what should I fix first”. The user does not need to say “scan” and does not need to supply a URL — when they refer to “my site”, omit url and the tool resolves the site from the workspace, reporting which source it used.',
+      'Reply in the same language the user used.',
       'Produces a reproducible score across five dimensions (discoverability, parsability, citability, trust, machine manifest), an SEO/AEO/GEO pillar view, separate platform reference scores, and an impact-ordered repair list with evidence per item.',
       'Fetches raw HTML only. Honors robots.txt, refuses private and cloud-metadata destinations, and rate-limits requests by default. Never edits the site, never measures rankings, traffic or AI citations, and never guarantees a citation.',
       'If neither a URL nor a workspace site can be found, ask the user which site to audit instead of choosing one.',
@@ -354,9 +355,21 @@ export function apply(ctx, config) {
         const cwdForSite = await sessionCwd(ctx, exec);
         const inferred = await inferSiteUrl(cwdForSite);
         if (!inferred) {
+          // No site is a real answer, not a failure to guess: a library or a CLI
+          // publishes nothing to audit, and auditing something adjacent would be
+          // worse than stopping.
           throw new Error(
-            'No site to audit: no url was given and this workspace declares none. '
-            + 'Ask the user which site to audit, or add one to .dsh-geo/site.json as {"url": "https://example.com/"}.',
+            'This workspace does not publish a website, so there is nothing to audit. '
+            + 'Not every project has a public site — a library, a CLI or a docs-free service has none. '
+            + 'If this project does have a live site, ask the user for its address, then re-run with that url '
+            + 'and it will be remembered in package.json as dshGeo.site.',
+          );
+        }
+        if (inferred.confidence === 'low') {
+          // Package metadata is a guess. Confirm before spending a crawl on it.
+          throw new Error(
+            `No site is declared for this workspace. The only hint is ${inferred.source}: ${inferred.url}. `
+            + 'Ask the user whether that is the live site before auditing it, and pass it as url once confirmed.',
           );
         }
         url = assertHttpUrl(inferred.url);

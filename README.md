@@ -2,7 +2,7 @@
 
 **让网站更容易被搜索系统发现、理解和引用。**
 
-> Apache-2.0 开源项目 · 当前版本 v0.2.0 · npm / 本地目录安装 · 不上传站点内容
+> Apache-2.0 开源项目 · [最新版本看 badge](https://www.npmjs.com/package/@cobola/dsh-geo) · 不上传站点内容
 
 [![npm](https://img.shields.io/npm/v/@cobola/dsh-geo)](https://www.npmjs.com/package/@cobola/dsh-geo)
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
@@ -14,6 +14,56 @@
 > 分数回答“站点的可抓取、可解析、可引用结构准备好了没有”，不回答“搜索引擎排第几”或“AI 有没有引用你”。真实曝光、点击和引用必须去 Google Search Console、Bing Webmaster、百度搜索资源平台等平台查看。任何把结构分说成排名或引用保证的说法，都不是这个工具的立场。
 
 它适合维护官网、内容站、文档站和数据产品的产品负责人、内容负责人、SEO/GEO 顾问与开发者。工具不承诺排名，也不猜测任何平台的黑盒算法；它只报告能够从网站和公开平台文档中验证的事实。
+
+## 分数怎么读
+
+| 等级 | 含义 | 该做什么 |
+|---|---|---|
+| A+ / A（90+） | 结构基本就绪 | 处理剩下的 `partial` 项即可 |
+| B（75–89） | 能被抓取和理解，但可引用性通常仍有明显短板 | 优先看「可引用性」维度的失败项 |
+| C（60–74） | 存在会直接影响 AI 检索的结构问题 | 先修 `fail` 项，尤其是正文不直出、robots 阻断 |
+| D / F（<60） | 检索或引用阶段很可能失效 | 从修复清单第 1 条开始逐条处理 |
+
+三个容易误读的地方：
+
+- **平台分不计入总分**。Bing / 百度 / OpenAI / Perplexity 的分数是各自单独算的参考值，它们的失败项不在 Core 总分里；
+- **支柱（SEO / AEO / GEO）是同一批规则的另一种分组**，不是第二套评分。三根支柱有交叉关注点，但每条规则只归一根；
+- **`partial` 按半分计**。它是「有但不完整」，不是「没有」。
+
+## 本地或预发站点
+
+默认只允许公网 http(s)，回环、私网、云元数据地址一律拒绝（这是防 SSRF，不是限制你）。要体检 `localhost`、`127.0.0.1` 或内网预发环境：
+
+1. 打开 **设置 → dsh-geo**；
+2. 勾选「允许本机/私网目标」；
+3. 再次扫描时带上 `allow_private: true`。
+
+云元数据地址（`169.254.169.254` 等）即使打开这个开关仍然拒绝。
+
+## 版本与里程碑
+
+发版按里程碑走，不是加一个功能就发一次。当前里程碑、每个版本包含什么、以及发版由谁决定，见 [MILESTONES.md](MILESTONES.md)。
+
+```text
+0.M.0   里程碑（一组完整可用的能力）
+0.M.N   里程碑之后的小修（只修 bug / 文案 / 依赖）
+```
+
+## 装好第一句问什么
+
+装完插件、重启 DSH，在**你的网站项目**里打开一个会话，直接说：
+
+```text
+我这个站的 GEO 得分怎么样？
+```
+
+它会自己找出这个项目对应哪个线上站点，然后给你一份带证据的报告。
+
+- 项目里有 Nginx 配置、`CNAME`、或已经声明过站点 → 直接用；
+- 只从 `package.json` 里找到一点线索 → **先问你确认，不会自己扫**；
+- 项目根本不发布网站（是个库、CLI、插件）→ 明确告诉你没什么可扫的。
+
+**它不会自己挑一个站点去抓。** 要扫别的站，直接给地址。
 
 ## 装好之后怎么用
 
@@ -60,6 +110,15 @@
 
 ```
 .dsh-geo/
+**报告写在这个项目的 `.dsh-geo/` 目录里**（点开头，默认隐藏）。想直接看：
+
+```sh
+ls .dsh-geo/           # latest.json / report.md / history/
+open .dsh-geo/report.md
+```
+
+`latest.json` 是完整产物，`report.md` 是给人读的版本，`history/` 保留最近 50 次扫描供 `dsh-geo trend` 和 `diff` 使用。
+
   latest.json                最近一次完整产物（scan + score + diff）
   history/<scannedAt>.json   每次扫描一份，保留最近 50 份（趋势也从这里读）
   report.md                  给人看的体检摘要
@@ -84,7 +143,7 @@ https://cobola.github.io/dsh-geo/index.json
 2. **Discover → Add index source**，粘贴上面的 URL；
 3. 在 dsh-geo 卡片上点 **Install**。
 
-这会从 npm 安装 `@cobola/dsh-geo@0.2.0`，并注册插件 bundle。
+这会从 npm 安装最新版 `@cobola/dsh-geo`，并注册插件 bundle。需要固定版本时写 `@cobola/dsh-geo@0.14.0` 这样的完整版本号。
 
 ### 从 npm 安装（命令行）
 
@@ -198,7 +257,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.13.0
+- uses: cobola/dsh-geo@v0.14.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

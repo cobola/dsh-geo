@@ -1,5 +1,44 @@
 # Changelog
 
+## 0.14.0 — M1「陌生人装上，问一句，拿到可信的答案」
+
+This is the first release under the milestone policy in MILESTONES.md. Earlier
+0.x versions shipped one feature each; that is no longer how versions are cut.
+
+### Added
+
+- `MILESTONES.md`: milestone definitions, what qualifies as one, and the rule
+  that a tag and an npm publish require a maintainer's explicit go-ahead.
+- Site resolution from the project: `package.json` `dshGeo.site`, `.dsh-geo/site.json`,
+  Nginx `server_name`, Caddy site address, `CNAME`, then package metadata.
+- Confidence grading. A declaration or a deployment fact is `high`; package
+  metadata is `low` and the tool stops to ask instead of auditing a guess.
+- `rememberSiteUrl`: once the site is known it is written to `package.json` as
+  `dshGeo.site` (or `.dsh-geo/site.json` when there is no manifest), so the next
+  question needs no URL.
+- README: what to ask first, how to read a score, where reports land, and how to
+  reach the private-target switch.
+
+### Changed
+
+- The audit tools no longer require a URL.
+- Tool descriptions now match user phrasing in both languages and instruct the
+  model to reply in the user's language.
+- A project that publishes no website is a stated outcome, not a failure to
+  guess: the tool says so and stops.
+
+### Fixed
+
+- A `package.json` homepage pointing at a code host is no longer treated as the
+  site.
+- Card layout: labels no longer truncate, and the bar/score columns keep their
+  proportions.
+
+### Removed
+
+- Stale version numbers in README (were pinned at 0.2.0, eleven releases behind).
+
+
 ## 0.13.0 - 2026-11-29
 
 ### Changed

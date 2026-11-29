@@ -149,8 +149,8 @@ test('geo_scan validates arguments and forwards cancellation', async () => {
   const tools = register();
   const scan = tools.get('geo_scan');
   try {
-    // No url and no workspace site: the tool asks instead of choosing a target.
-    await assert.rejects(scan.execute({}, execContext()), /Ask the user which site/);
+    // No url and no workspace site means this project publishes nothing.
+    await assert.rejects(scan.execute({}, execContext()), /does not publish a website/);
     await assert.rejects(scan.execute({ url: 'ftp://example.test/' }, execContext()), /http or https/);
     await assert.rejects(scan.execute({ url: 'https://example.test/', max_pages: 0 }, execContext()), /max_pages/);
     await assert.rejects(scan.execute({ url: 'https://example.test/', now: 'yesterday' }, execContext()), /ISO-8601/);
@@ -301,4 +301,15 @@ test('an explicit url still wins over the workspace site', async () => {
     await server.close();
     await fs.rm(cwd, { recursive: true, force: true });
   }
+});
+
+test('tool descriptions match both languages and tell the model to follow the user', () => {
+  const tools = register();
+  const scan = tools.get('geo_scan');
+  assert.match(scan.description, /我这个站的 GEO 得分怎么样/, 'Chinese trigger example');
+  assert.match(scan.description, /how does my site score/, 'English trigger example');
+  assert.match(scan.description, /Reply in the same language/, 'reply language follows the user');
+  // The stale counts and old settings name must not come back.
+  assert.doesNotMatch(scan.description, /45 auditable|45 checks/);
+  assert.doesNotMatch(scan.description, /Website visibility audit/);
 });
