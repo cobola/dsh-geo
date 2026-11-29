@@ -297,6 +297,7 @@ export function scanPresentation(value) {
       title: action.title,
       evidence: action.evidence,
       fix: action.fix,
+      ...(action.effortLabel ? { effortLabel: action.effortLabel } : {}),
     })),
     comparison: value.comparison ?? null,
     paths: value.paths ?? {},

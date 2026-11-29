@@ -194,6 +194,12 @@ window.__ModuleLoader__.load({
       cardList: { display: 'flex', flexDirection: 'column', gap: 6 },
       cardItem: { fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary, #59636e)' },
       cardStrong: { fontWeight: 600, color: 'var(--dsw-alias-label-primary, #1f2328)' },
+      effortTag: {
+        fontSize: 11, padding: '1px 6px', marginLeft: 4, borderRadius: 4,
+        color: 'var(--dsw-alias-label-tertiary, #6e7781)',
+        background: 'var(--dsw-alias-bg-layer-2, #f6f8fa)',
+        whiteSpace: 'nowrap',
+      },
     };
 
     function Field(props) {
@@ -429,6 +435,7 @@ window.__ModuleLoader__.load({
 
       const actionRows = (meta.actions ?? []).map((action) => h('div', { key: action.ruleId, style: styles.cardItem },
         h('span', { style: styles.cardStrong }, `${action.dimensionTitle} · ${action.title}`),
+        action.effortLabel ? h('span', { style: styles.effortTag }, ` ${action.effortLabel}`) : null,
         ` — ${action.evidence}`));
 
       const delta = meta.comparison;

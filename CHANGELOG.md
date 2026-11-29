@@ -1,5 +1,24 @@
 # Changelog
 
+## Unreleased — M2「看完分数知道先改什么、改完能证明改对了」
+
+### Added
+
+- Every rule declares `effort` (`trivial` / `moderate` / `architectural`) and
+  `rootCause`. Both are engineering judgement and are used **only** to order and
+  group the repair list — they never enter any score.
+- `geo_fix_plan` groups failures by root cause, so a report can say "one change
+  clears these eight findings", and orders groups by findings-per-unit-of-effort
+  before measured impact.
+- `docs/WORKFLOW.md`: a complete「change → rescan → verify」walkthrough, including
+  the pitfalls that make two runs incomparable.
+
+### Notes
+
+- The repair list is now ordered cheap-first within a group. Scores, findings and
+  grading are unchanged, and `--now` still makes runs byte-comparable.
+
+
 ## 0.14.0 — M1「陌生人装上，问一句，拿到可信的答案」
 
 This is the first release under the milestone policy in MILESTONES.md. Earlier

@@ -26,10 +26,10 @@ function table() {
   for (const dimension of DIMENSIONS) {
     lines.push(`### ${dimension.title}（${dimension.weight} 分）`);
     lines.push('');
-    lines.push('| 规则 ID | 支柱 | 权重 | 检查项 | 修复建议 |');
-    lines.push('|---|---|---|---|---|');
+    lines.push('| 规则 ID | 支柱 | 权重 | 改动成本 | 根因 | 检查项 | 修复建议 |');
+    lines.push('|---|---|---|---|---|---|---|');
     for (const rule of RULES.filter((entry) => entry.dimension === dimension.id)) {
-      lines.push(`| \`${rule.id}\` | ${rule.pillar.toUpperCase()} | ${rule.weight} | ${rule.title} | ${rule.fix.replaceAll('|', '\\|')} |`);
+      lines.push(`| \`${rule.id}\` | ${rule.pillar.toUpperCase()} | ${rule.weight} | ${rule.effort} | \`${rule.rootCause}\` | ${rule.title} | ${rule.fix.replaceAll('|', '\\|')} |`);
     }
     lines.push('');
   }
@@ -52,6 +52,8 @@ export function renderRulesDoc() {
 评分是 \`(扫描产物, 规则表, now)\` 的纯函数：不调用模型、不读系统时钟、不做随机抽样。\`now\` 只影响时效性检查，调用方必须显式传入（CLI 的 \`--now\`）才能保证跨天复现。
 
 ## 2. 规则表
+
+改动成本与根因是工程判断，只影响修复清单的排序与分组，不参与任何评分。
 
 共 ${RULES.length} 条规则，分归三个支柱：SEO ${RULES.filter((r) => r.pillar === 'seo').length} 条、AEO ${RULES.filter((r) => r.pillar === 'aeo').length} 条、GEO ${RULES.filter((r) => r.pillar === 'geo').length} 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 \`lib/rules.js\` 的 \`evaluate()\` 中，运行时会把证据写进报告（\`findings[].evidence\`），因此报告本身就能说明为什么得分。
 
