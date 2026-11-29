@@ -4,6 +4,10 @@
 
 > Apache-2.0 开源项目 · 当前版本 v0.2.0 · npm / 本地目录安装 · 不上传站点内容
 
+[![npm](https://img.shields.io/npm/v/@cobola/dsh-geo)](https://www.npmjs.com/package/@cobola/dsh-geo)
+[![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
+[![GitHub release](https://img.shields.io/github/v/release/cobola/dsh-geo)](https://github.com/cobola/dsh-geo/releases)
+
 `dsh-geo` 是一个面向网站维护者、内容团队、SEO/GEO 顾问和开发者的只读、可复现网站可见性体检工具。
 
 `dsh-geo` 是一个只读、可复现的网站 GEO/SEO 结构体检工具：它读取网站实际返回的 HTML、robots.txt、sitemap 和结构化数据，找出影响可见性的具体问题，生成可以直接执行的修复清单，并在修改后用同一套规则复查结果。
