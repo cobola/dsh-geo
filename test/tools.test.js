@@ -47,7 +47,7 @@ test('apply registers both tools with model-facing schemas', () => {
   assert.deepEqual([...tools.keys()], ['geo_scan', 'geo_fix_plan']);
   const scan = tools.get('geo_scan');
   assert.equal(scan.parameters.type, 'object');
-  assert.deepEqual(scan.parameters.required, ['url']);
+  assert.equal(scan.parameters.required, undefined, 'url is optional so "my site" needs no URL');
   assert.equal(scan.parameters.properties.url.type, 'string');
   assert.equal(typeof scan.output.render, 'function');
   assert.equal(scan.output.schema.type, 'object');
@@ -149,7 +149,8 @@ test('geo_scan validates arguments and forwards cancellation', async () => {
   const tools = register();
   const scan = tools.get('geo_scan');
   try {
-    await assert.rejects(scan.execute({}, execContext()), /url must be an absolute/);
+    // No url and no workspace site: the tool asks instead of choosing a target.
+    await assert.rejects(scan.execute({}, execContext()), /Ask the user which site/);
     await assert.rejects(scan.execute({ url: 'ftp://example.test/' }, execContext()), /http or https/);
     await assert.rejects(scan.execute({ url: 'https://example.test/', max_pages: 0 }, execContext()), /max_pages/);
     await assert.rejects(scan.execute({ url: 'https://example.test/', now: 'yesterday' }, execContext()), /ISO-8601/);
@@ -252,4 +253,52 @@ test('tool output carries a bounded presentation payload for the chat card', asy
   assert.equal(planMeta.kind, 'geo-fix-plan');
   assert.equal(planMeta.actionCount, 17);
   assert.equal(planMeta.planPath, '.dsh-geo/fix-plan.md');
+});
+
+test('geo_scan resolves "my site" from the workspace and reports the source', async () => {
+  const server = await startFixtureServer('good-static');
+  const cwd = await tempWorkspace();
+  register.cwd = cwd;
+  await fs.mkdir(path.join(cwd, '.dsh-geo'), { recursive: true });
+  await fs.writeFile(
+    path.join(cwd, '.dsh-geo', 'site.json'),
+    JSON.stringify({ url: server.url('/') }),
+    'utf8',
+  );
+
+  const tools = register();
+  try {
+    const result = await tools.get('geo_scan').execute({ now: NOW }, execContext());
+    assert.equal(result.url, server.url('/'));
+    assert.equal(result.siteSource, '.dsh-geo/site.json', 'the source is disclosed');
+    assert.ok(result.total > 0);
+    // The persisted report names the same site, so a later fix plan matches.
+    const latest = JSON.parse(await fs.readFile(path.join(cwd, '.dsh-geo', 'latest.json'), 'utf8'));
+    assert.equal(latest.score.startUrl, server.url('/'));
+  } finally {
+    await server.close();
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});
+
+test('an explicit url still wins over the workspace site', async () => {
+  const server = await startFixtureServer('good-static');
+  const cwd = await tempWorkspace();
+  register.cwd = cwd;
+  await fs.mkdir(path.join(cwd, '.dsh-geo'), { recursive: true });
+  await fs.writeFile(
+    path.join(cwd, '.dsh-geo', 'site.json'),
+    JSON.stringify({ url: 'https://declared.test/' }),
+    'utf8',
+  );
+
+  const tools = register();
+  try {
+    const result = await tools.get('geo_scan').execute({ url: server.url('/'), now: NOW, save: false }, execContext());
+    assert.equal(result.url, server.url('/'));
+    assert.equal(result.siteSource, undefined, 'no source note when the URL came from the caller');
+  } finally {
+    await server.close();
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
 });

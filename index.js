@@ -15,6 +15,7 @@ import path from 'node:path';
 import z from '@deepseek-ai/schemastery';
 
 import { auditSite, persistAudit, planFromReport } from './lib/audit.js';
+import { inferSiteUrl } from './lib/site.js';
 import { summarizeReport } from './lib/report.js';
 import { resolveStoreDir } from './lib/store.js';
 
@@ -112,11 +113,10 @@ function relative(cwd, filePath) {
 const scanParameters = {
   type: 'object',
   additionalProperties: false,
-  required: ['url'],
   properties: {
     url: {
       type: 'string',
-      description: 'Absolute http(s) URL of the site entry page to audit.',
+      description: 'Absolute http(s) URL of the site to audit. Omit it when the user is asking about "my site": the tool then resolves the site from the workspace (.dsh-geo/site.json, package.json homepage, or CNAME) and reports which source it used. Never invent a URL for a site the user did not name.',
     },
     max_pages: {
       type: 'integer',
@@ -182,6 +182,7 @@ const scanOutputSchema = {
     pillars: { type: 'array', items: { type: 'object', additionalProperties: true } },
     platforms: { type: 'array', items: { type: 'object', additionalProperties: true } },
     blockedByRobots: { type: 'boolean' },
+    siteSource: { type: 'string', description: 'Where the audited URL came from when it was not passed explicitly.' },
     comparison: { type: 'object', additionalProperties: true },
     paths: { type: 'object', additionalProperties: true },
   },
@@ -216,6 +217,9 @@ function scanRender(args, value) {
   }
   for (const platform of value.platforms ?? []) {
     lines.push(`- ${platform.title} (platform, not in Core score): ${platform.total}`);
+  }
+  if (value.siteSource) {
+    lines.push(`- site: ${value.url} (resolved from ${value.siteSource})`);
   }
   if (value.blockedByRobots) {
     lines.push('');
@@ -324,10 +328,11 @@ export function apply(ctx, config) {
   const scanDefinition = {
     name: 'geo_scan',
     description: [
-      'Read-only, reproducible audit of a public website’s crawlability, parseability, and citation-ready structure across 45 auditable checks and five dimensions.',
-      'Fetches raw HTML only. By default it honors robots.txt, refuses private/cloud-metadata destinations, and rate-limits requests; robots and private-target access are configurable in Settings → Website visibility audit.',
-      'Saves the full report to .dsh-geo/ in the session workspace, diffs it against the previous scan of the same site, and returns a bounded summary with evidence and fixes.',
-      'It never edits the site, measures rankings or traffic, or guarantees AI citations. Review the evidence, apply changes in your normal workflow, then re-run with the same reference time to verify repairs.',
+      'Use this whenever the user asks how their own website looks to search engines or AI answer engines, how to improve its GEO/SEO/AEO readiness, why it is not being cited or indexed, or what to fix first.',
+      'Typical requests it answers: “我这个站的 GEO 得分怎么样”, “我的站怎么优化”, “为什么 AI 搜不到我们”, “发布前检查一下站点结构”. The user does not need to say “scan” and does not need to supply a URL — when they refer to “my site”, omit url and the tool resolves the site from the workspace, reporting which source it used.',
+      'Produces a reproducible score across five dimensions (discoverability, parsability, citability, trust, machine manifest), an SEO/AEO/GEO pillar view, separate platform reference scores, and an impact-ordered repair list with evidence per item.',
+      'Fetches raw HTML only. Honors robots.txt, refuses private and cloud-metadata destinations, and rate-limits requests by default. Never edits the site, never measures rankings, traffic or AI citations, and never guarantees a citation.',
+      'If neither a URL nor a workspace site can be found, ask the user which site to audit instead of choosing one.',
     ].join(' '),
     parameters: scanParameters,
     output: { schema: scanOutputSchema, render: scanRender, presentationMeta: (args, value) => scanPresentation(value) },
@@ -335,12 +340,32 @@ export function apply(ctx, config) {
     async execute(args, exec) {
       if (exec.signal.aborted) throw exec.signal.reason ?? new Error('scan aborted');
       const input = args !== null && typeof args === 'object' ? args : {};
-      const url = assertHttpUrl(input.url);
       const cfg = readConfig(config);
+
+      // A user asking about "my site" gives no URL. Resolve it from the
+      // workspace and say which source was used; never substitute a site of our
+      // own choosing, because crawling a third party is not a neutral default.
+      let url;
+      let siteSource = null;
+      if (input.url !== undefined && input.url !== null && input.url !== '') {
+        url = assertHttpUrl(input.url);
+        siteSource = 'argument';
+      } else {
+        const cwdForSite = await sessionCwd(ctx, exec);
+        const inferred = await inferSiteUrl(cwdForSite);
+        if (!inferred) {
+          throw new Error(
+            'No site to audit: no url was given and this workspace declares none. '
+            + 'Ask the user which site to audit, or add one to .dsh-geo/site.json as {"url": "https://example.com/"}.',
+          );
+        }
+        url = assertHttpUrl(inferred.url);
+        siteSource = inferred.source;
+      }
       const maxPages = assertInteger(input.max_pages, { name: 'max_pages', min: 1, max: 50 }) ?? cfg.maxPages;
       const now = assertIsoTime(input.now);
       if (input.allow_private === true && cfg.permitPrivateTargets !== true) {
-        throw new Error('allow_private requires enabling "permitPrivateTargets" in the dsh-geo settings panel');
+        throw new Error('allow_private requires enabling "permitPrivateTargets" in the dsh-geo settings panel (Settings → dsh-geo)');
       }
       if (input.save !== undefined && typeof input.save !== 'boolean') throw new Error('save must be a boolean');
 
@@ -362,6 +387,10 @@ export function apply(ctx, config) {
 
       let persisted = null;
       if (save) persisted = await persistAudit(cwd, { scan, report, reportDir: cfg.reportDir });
+      if (siteSource && siteSource !== 'argument') {
+        // Make the resolution visible so the user can correct it.
+        report.siteSource = siteSource;
+      }
       const diff = persisted?.diff ?? null;
       const summary = summarizeReport(report);
       const paths = {};
@@ -384,6 +413,7 @@ export function apply(ctx, config) {
         pillars: summary.pillars,
         platforms: summary.platforms,
         blockedByRobots: Boolean(scan.blockedByRobots),
+        ...(siteSource && siteSource !== 'argument' ? { siteSource } : {}),
         paths,
       };
       if (diff) {

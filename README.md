@@ -15,6 +15,36 @@
 
 它适合维护官网、内容站、文档站和数据产品的产品负责人、内容负责人、SEO/GEO 顾问与开发者。工具不承诺排名，也不猜测任何平台的黑盒算法；它只报告能够从网站和公开平台文档中验证的事实。
 
+## 装好之后怎么用
+
+不用记命令。在会话里直接问：
+
+```text
+我这个站的 GEO 得分怎么样？
+我的站怎么优化才能被 AI 搜到？
+为什么 AI 搜不到我们？
+发版前帮我检查一下站点结构。
+```
+
+工具会自己判断这是「看我自己站点」的请求。**你不需要给 URL**，它会从工作区推断站点：
+
+| 来源 | 说明 |
+|---|---|
+| `.dsh-geo/site.json` | 显式声明，优先级最高，写 `{"url": "https://example.com/"}` |
+| `package.json` 的 `homepage` | 不是代码托管地址时使用 |
+| `package.json` 的 `repository` | GitHub 仓库会推导出 `<owner>.github.io/<repo>/` |
+| `CNAME` | GitHub Pages 自定义域名 |
+
+推断成功时，结果里会写明**用的是哪个来源**，方便你纠正。**推断不出来时不会猜**——工具会反过来问你扫哪个站，绝不自己挑一个站点去抓。
+
+要扫别的站，直接给地址即可：
+
+```text
+扫一下 https://某个站.com
+```
+
+> 扫描第三方站点前请确认你有授权。工具默认遵守 robots.txt、限速、限制页数，但责任在调用者。
+
 ## 现在能做什么
 
 | 入口 | 能力 |
@@ -168,7 +198,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.12.0
+- uses: cobola/dsh-geo@v0.13.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

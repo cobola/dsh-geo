@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.13.0 - 2026-11-29
+
+### Changed
+
+- The audit tools no longer require a URL. When a user asks "how does my site
+  score", the site is resolved from the workspace (`.dsh-geo/site.json`,
+  `package.json` homepage or repository, `CNAME`) and the source is reported in
+  the result.
+- When nothing resolves, the tools fail with an instruction to ask the user
+  which site to audit. There is deliberately no fallback site: crawling a third
+  party is not a neutral default.
+- Tool descriptions now lead with the user questions the tools answer (readiness
+  score, why AI cannot find the site, what to fix first) rather than with the
+  mechanism, and drop the stale "45 checks" and old settings name.
+
+### Fixed
+
+- A `package.json` homepage pointing at a code host is no longer treated as the
+  site. A GitHub repository instead derives its Pages URL; other code hosts
+  resolve to nothing rather than to a wrong target.
+
+
 ## 0.12.0 - 2026-11-29
 
 ### Removed

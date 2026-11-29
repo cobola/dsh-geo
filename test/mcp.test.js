@@ -77,7 +77,7 @@ test('tools/list advertises every tool with input schemas', async () => {
     const names = response.result.tools.map((tool) => tool.name);
     assert.deepEqual(names, ['geo_scan', 'geo_fix_plan', 'geo_generate_llms', 'geo_generate_faq', 'geo_history']);
     const scan = response.result.tools.find((tool) => tool.name === 'geo_scan');
-    assert.deepEqual(scan.inputSchema.required, ['url']);
+    assert.equal(scan.inputSchema.required, undefined, 'url is optional: "my site" needs no URL');
     assert.match(scan.description, /never edits the site/);
     // The tools describe themselves; do not leak private hosts or paths.
     assert.doesNotMatch(JSON.stringify(response.result.tools), /\/Users\//);
@@ -163,7 +163,8 @@ test('geo_scan rejects out-of-range arguments', async () => {
   await withServer(async ({ cwd }) => {
     await assert.rejects(callTool('geo_scan', { url: 'https://example.test/', max_pages: 99 }, { cwd }), /max_pages/);
     await assert.rejects(callTool('geo_scan', { url: 'https://example.test/', now: 'yesterday' }, { cwd }), /ISO-8601/);
-    await assert.rejects(callTool('geo_scan', {}, { cwd }), /url must be a non-empty string/);
+    // No url + no workspace site must ask, never pick a target.
+    await assert.rejects(callTool('geo_scan', {}, { cwd }), /Ask the user which site/);
     await assert.rejects(callTool('geo_history', { limit: 0 }, { cwd }), /limit/);
   });
 });
