@@ -155,12 +155,14 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 - **面板只编辑默认值**：历史与 diff 目前通过 `.dsh-geo/` 文件、CLI 或 agent 查看，尚未做图表 UI。
 - **未发布 npm**：只支持本地目录安装。
 
-## 开发
+## 开发与发布
 
 ```sh
 npm test        # 运行完整测试套件，验证规则、工具、存储、面板、CLI 与安全边界
 npm run docs    # 规则改动后重新生成 docs/RULES.md
 ```
+
+npm 发布使用 GitHub Actions OIDC Trusted Publishing，不在仓库保存 npm 发布 token。首次发布前需在 npm 包设置登记 `cobola/dsh-geo` 与 `.github/workflows/publish.yml`；详见 [docs/NPM-TRUSTED-PUBLISHING.md](docs/NPM-TRUSTED-PUBLISHING.md)。
 
 目录：
 

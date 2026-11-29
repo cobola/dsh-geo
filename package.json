@@ -3,6 +3,14 @@
   "version": "0.2.0",
   "description": "Read-only, reproducible GEO/SEO website audits for DeepSeek Harness: inspect crawlability and citation-ready structure, return evidence and prioritized fixes, and never edit the site or promise rankings.",
   "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/cobola/dsh-geo.git"
+  },
+  "homepage": "https://github.com/cobola/dsh-geo#readme",
+  "bugs": {
+    "url": "https://github.com/cobola/dsh-geo/issues"
+  },
   "type": "module",
   "exports": {
     ".": "./index.js",
@@ -30,7 +38,9 @@
     "NOTICE",
     "SECURITY.md",
     "CONTRIBUTING.md",
-    "CHANGELOG.md"
+    "CHANGELOG.md",
+    ".github/workflows/publish.yml",
+    "docs/NPM-TRUSTED-PUBLISHING.md"
   ],
   "engines": {
     "dsh": ">=0.2.2-rc.5 <0.3.0"
