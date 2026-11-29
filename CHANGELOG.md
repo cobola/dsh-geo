@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.3.1 - 2026-11-29
+
+### Fixes
+
+- The visibility dashboard now names the audited site in its header, so it is
+  clear which site the score, trend and platform results belong to.
+- The settings panel states that it configures scan behaviour only and is not
+  tied to any site.
+
+### Tests
+
+- Panel tests now render the dashboard component in loading, empty, error and
+  ready states, and assert the audited site URL is displayed.
+
+
 ## 0.2.0 - 2026-11-29
 
 - Published as the scoped npm package `@cobola/dsh-geo` (the unscoped `dsh-geo` name was refused by npm for being too similar to `d3-geo`).
