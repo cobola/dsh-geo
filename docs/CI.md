@@ -123,7 +123,7 @@ on:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.7.0
+- uses: cobola/dsh-geo@v0.8.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

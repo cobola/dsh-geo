@@ -23,7 +23,8 @@
 | 会话内结果卡 | 模型调用 `geo_scan` / `geo_fix_plan` 后，对话中直接显示分数、五维、平台参考分与优先修复，不用另开页面 |
 | `geo_fix_plan`（DSH 工具） | 把最近一次（或指定的）报告变成按影响力排序的修复清单 |
 | **设置 → GEO 体检**（面板） | 修改抓取页数、robots 策略、限速、超时、体积上限、报告目录、私有目标开关 |
-| CLI（`dsh-geo`） | `scan` / `fix-plan` / `history` / `diff`，支持 `--json` 与 `--fail-under`，可直接进 CI |
+| CLI（`dsh-geo`） | `scan` / `ci` / `mcp` / `fix-plan` / `history` / `diff`，支持 `--json` 与 `--fail-under` |
+| MCP server | `npx -y @cobola/dsh-geo mcp`，给 Cursor / Claude Code 等客户端直接调用 |
 
 报告固定在会话工作区的 `.dsh-geo/` 下；报告可能包含页面正文摘录，上传 CI artifact 前请先审阅内容：
 
@@ -166,7 +167,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.7.0
+- uses: cobola/dsh-geo@v0.8.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
@@ -241,7 +242,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 ## 开发与发布
 
 ```sh
-npm test        # 运行完整测试套件，验证规则、平台、CI、工具、存储、面板、CLI 与安全边界
+npm test        # 运行完整测试套件，验证规则、平台、CI、MCP、工具、存储、面板、CLI 与安全边界
 npm run docs    # 规则改动后重新生成 docs/RULES.md
 ```
 
@@ -259,6 +260,9 @@ lib/scan.js         抓取流程
 lib/rules.js        45 条 Core 规则（唯一事实源）
 lib/platforms/      平台 profile（Bing、百度、OpenAI、Perplexity 已实现）
 lib/ci.js           CI 审计、基线与质量门禁
+lib/mcp.js          stdio MCP server（零依赖手写 JSON-RPC）
+bin/dsh-geo-mcp.js  MCP 二进制入口
+docs/MCP.md         MCP 用法与协议行为
 action.yml          GitHub composite action
 lib/score.js        评分聚合（纯函数）
 lib/report.js       报告/修复清单/diff 生成

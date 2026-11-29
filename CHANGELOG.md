@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.8.0 - 2026-11-29
+
+### Features
+
+- Add a zero-dependency MCP server (`dsh-geo mcp`, plus the `dsh-geo-mcp`
+  binary) exposing `geo_scan`, `geo_fix_plan` and `geo_history` over stdio
+  JSON-RPC, so MCP clients such as Cursor and Claude Code can audit a workspace
+  directly.
+- `geo_scan` over MCP persists reports by default, since the usual next call is
+  `geo_fix_plan`, which reads the saved audit.
+
+### Design notes
+
+- The stdio transport is implemented directly rather than through the official
+  SDK: the protocol surface used here is small, and the SDK brings ~6 MB plus
+  express, hono and ajv, which conflicts with the project's auditable,
+  minimal-dependency stance.
+- Tool failures return `isError: true` results rather than protocol errors, so a
+  model can read the reason and decide what to do next.
+
+
 ## 0.7.0 - 2026-11-29
 
 ### Features

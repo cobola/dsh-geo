@@ -26,10 +26,16 @@ const HELP = `dsh-geo ${version} — deterministic GEO/SEO audit
 Usage:
   dsh-geo scan <url> [options]
   dsh-geo ci <url> [options]
+  dsh-geo mcp                Serve the Model Context Protocol over stdio.
   dsh-geo fix-plan [options]
   dsh-geo history [options]
   dsh-geo diff <before.json> <after.json> [--json]
   dsh-geo --help | --version
+
+mcp:
+  Runs an MCP stdio server exposing geo_scan, geo_fix_plan and geo_history.
+  Register it in an MCP client as: npx -y @cobola/dsh-geo mcp
+  Reports are written to <cwd>/.dsh-geo/ for the directory you start it in.
 
 ci options (for CI jobs):
   --baseline <path>      Compare against a committed baseline report.
@@ -390,9 +396,22 @@ async function commandCi(positionals, options) {
   return result.exitCode;
 }
 
+async function commandMcp(positionals, options) {
+  if (positionals.length > 0) throw new Error(`Unexpected argument: ${positionals[0]}`);
+  const { serve } = await import('../lib/mcp.js');
+  await serve({
+    input: process.stdin,
+    output: process.stdout,
+    cwd: process.cwd(),
+    log: (text) => process.stderr.write(`${text}\n`),
+  });
+  return 0;
+}
+
 const COMMANDS = {
   scan: commandScan,
   ci: commandCi,
+  mcp: commandMcp,
   'fix-plan': commandFixPlan,
   history: commandHistory,
   diff: commandDiff,
