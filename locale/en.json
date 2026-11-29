@@ -1,6 +1,6 @@
 {
   "meta": {
-    "title": "Website visibility audit",
-    "description": "A read-only, reproducible GEO/SEO readiness audit: 45 auditable checks across five dimensions, with evidence and prioritized fixes. It never edits your site; re-run with the same reference time to verify changes."
+    "title": "dsh-geo",
+    "description": "Read-only, reproducible GEO/SEO site audits: 45 auditable checks across five dimensions, with evidence and prioritized fixes. Never edits your site; re-run with the same reference time to verify changes."
   }
 }

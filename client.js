@@ -18,8 +18,8 @@ window.__ModuleLoader__.load({
 
     const DICT = {
       zh: {
-        nav: '网站可见性体检',
-        title: '网站可见性体检设置',
+        nav: 'dsh-geo',
+        title: 'dsh-geo 扫描设置',
         lede: '这里只配置扫描行为和报告位置，不对应任何具体网站；站点数据由每次 geo_scan 产生。改动立即生效，不影响评分规则。',
         tools: '可用工具',
         toolsHint: '在对话里让 agent 扫描站点、生成修复清单，改完代码后再扫一次对比分数。报告写入工作区里配置的报告目录（默认 .dsh-geo/）。',
@@ -54,34 +54,16 @@ window.__ModuleLoader__.load({
         saveError: '保存失败',
         unavailable: '设置服务不可用，无法在面板中修改。',
         badge: '可复现规则评分 · 不预测排名',
-        navDashboard: '可见性效果看板',
-        dashTitle: '可见性效果看板',
-        dashSite: '体检站点',
-        dashLede: '下面所有数据都针对上方这一个站点，来自本地 .dsh-geo/ 扫描历史。这不是 GSC 或 Perplexity 的流量数据，真实曝光与点击请到对应平台查看。',
-        dashScore: '总分',
-        dashDelta: '较上次',
-        dashDimensions: '五维',
-        dashTrend: '分数趋势',
-        dashRecent: '最近扫描',
-        dashFixed: '已修复',
-        dashRegressed: '回归',
-        dashStill: '仍未通过',
-        dashActions: '优先修复',
-        dashEmpty: '还没有体检记录',
-        dashEmptyHint: '在会话里让 agent 运行 geo_scan，或执行 dsh-geo scan --save；之后这里会显示分数趋势与五维变化。',
-        dashNoSession: '没有可用的会话工作区',
-        dashNoSessionHint: '先打开一个会话，在其中运行 geo_scan。',
-        dashError: '读取看板失败',
-        dashRefresh: '刷新',
-        dashWorkspace: '工作区',
-        dashUpdated: '更新于',
-        dashNoData: '暂无数据',
-        dashScans: '次扫描',
-        dashPlatforms: '平台适配（参考，不计入总分）',
+        cardScanning: '正在扫描站点…',
+        cardPlanning: '正在生成修复清单…',
+        cardFailed: '体检没有完成',
+        cardDelta: '较上次',
+        cardPlatforms: '平台参考分（不计入总分）',
+        cardActions: '优先修复',
       },
       en: {
-        nav: 'Website visibility audit',
-        title: 'Website visibility audit settings',
+        nav: 'dsh-geo',
+        title: 'dsh-geo scan settings',
         lede: 'These settings configure scan behaviour and report location only — they are not tied to any site. Site data comes from each geo_scan run, and these values never change the rubric.',
         tools: 'Tools',
         toolsHint: 'Ask the agent to audit a site, generate a fix plan, then audit again after the code changes. Reports live in the configured report directory (default .dsh-geo/).',
@@ -116,30 +98,12 @@ window.__ModuleLoader__.load({
         saveError: 'Could not save',
         unavailable: 'The settings service is unavailable; the panel cannot edit values.',
         badge: 'Reproducible checks · no ranking prediction',
-        navDashboard: 'Visibility dashboard',
-        dashTitle: 'Visibility dashboard',
-        dashSite: 'Audited site',
-        dashLede: 'Everything below describes the single site above, from local .dsh-geo/ scan history. This is not GSC or Perplexity traffic data; see those platforms for real impressions and clicks.',
-        dashScore: 'Score',
-        dashDelta: 'vs previous',
-        dashDimensions: 'Dimensions',
-        dashTrend: 'Score trend',
-        dashRecent: 'Recent scans',
-        dashFixed: 'Fixed',
-        dashRegressed: 'Regressed',
-        dashStill: 'Still failing',
-        dashActions: 'Top fixes',
-        dashEmpty: 'No audits yet',
-        dashEmptyHint: 'Ask the agent to run geo_scan, or run dsh-geo scan --save; the trend and dimension history will appear here.',
-        dashNoSession: 'No session workspace available',
-        dashNoSessionHint: 'Open a session and run geo_scan there first.',
-        dashError: 'Could not read the dashboard',
-        dashRefresh: 'Refresh',
-        dashWorkspace: 'Workspace',
-        dashUpdated: 'Updated',
-        dashNoData: 'No data yet',
-        dashScans: 'scans',
-        dashPlatforms: 'Platform profiles (reference, not in Core score)',
+        cardScanning: 'Scanning the site…',
+        cardPlanning: 'Building the fix plan…',
+        cardFailed: 'The audit did not complete',
+        cardDelta: 'vs previous',
+        cardPlatforms: 'Platform scores (not in Core total)',
+        cardActions: 'Top fixes',
       },
     };
 
@@ -210,24 +174,24 @@ window.__ModuleLoader__.load({
       ok: { fontSize: 12, color: 'var(--dsw-alias-state-success-primary, #1a7f37)' },
       error: { fontSize: 12, color: 'var(--dsw-alias-state-error-primary, #cf222e)' },
       mono: { fontFamily: 'ui-monospace, SFMono-Regular, Menlo, monospace', fontSize: 12 },
-      dashGrid: { display: 'flex', flexWrap: 'wrap', gap: 12 },
-      dashCard: {
+      cardGrid: { display: 'flex', flexWrap: 'wrap', gap: 12 },
+      cardBox: {
         flex: '1 1 180px', minWidth: 160, padding: '14px 16px', borderRadius: 10,
         border: '1px solid var(--dsw-alias-border-l2, #d0d7de)',
         background: 'var(--dsw-alias-bg-layer-1, #ffffff)',
       },
-      dashValue: { fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: 'var(--dsw-alias-label-primary, #1f2328)' },
-      dashCap: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #6e7781)', marginBottom: 6 },
-      dashDelta: { fontSize: 12, marginTop: 4 },
+      cardValue: { fontSize: 30, fontWeight: 700, lineHeight: 1.1, color: 'var(--dsw-alias-label-primary, #1f2328)' },
+      cardCap: { fontSize: 12, color: 'var(--dsw-alias-label-tertiary, #6e7781)', marginBottom: 6 },
+      cardDelta: { fontSize: 12, marginTop: 4 },
       barTrack: {
         height: 8, borderRadius: 999, overflow: 'hidden',
         background: 'var(--dsw-alias-bg-layer-2, #f6f8fa)', width: '100%',
       },
       barFill: { height: '100%', borderRadius: 999, background: 'var(--dsw-alias-brand-primary, #0969da)' },
-      dashRow: { display: 'grid', gridTemplateColumns: '88px 1fr 72px', gap: 10, alignItems: 'center', padding: '5px 0' },
-      dashList: { display: 'flex', flexDirection: 'column', gap: 6 },
-      dashItem: { fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary, #59636e)' },
-      dashStrong: { fontWeight: 600, color: 'var(--dsw-alias-label-primary, #1f2328)' },
+      cardRow: { display: 'grid', gridTemplateColumns: '88px 1fr 72px', gap: 10, alignItems: 'center', padding: '5px 0' },
+      cardList: { display: 'flex', flexDirection: 'column', gap: 6 },
+      cardItem: { fontSize: 12, lineHeight: 1.5, color: 'var(--dsw-alias-label-secondary, #59636e)' },
+      cardStrong: { fontWeight: 600, color: 'var(--dsw-alias-label-primary, #1f2328)' },
     };
 
     function Field(props) {
@@ -422,192 +386,90 @@ window.__ModuleLoader__.load({
       return h('div', { style: styles.page }, children);
     }
 
-    function formatTime(value) {
-      if (!value) return '—';
-      return String(value).replace('T', ' ').replace(/\.\d+Z$/, ' UTC').replace(/Z$/, ' UTC');
-    }
-
-    function signed(value) {
-      if (value === 0) return '0';
-      return value > 0 ? `+${value}` : String(value);
-    }
-
-    function Sparkline(props) {
-      const { trend, label } = props;
-      const values = trend.map((entry) => entry.total);
-      if (values.length < 2) {
-        return h('div', { style: { ...styles.hint, padding: '18px 0' } }, props.emptyLabel);
-      }
-      const width = 640;
-      const height = 160;
-      const pad = 18;
-      const x = (index) => pad + (index * (width - pad * 2)) / (values.length - 1);
-      const y = (value) => height - pad - (Math.max(0, Math.min(100, value)) / 100) * (height - pad * 2);
-      const points = values.map((value, index) => `${x(index).toFixed(1)},${y(value).toFixed(1)}`).join(' ');
-      const area = `M ${pad},${height - pad} L ${points.replaceAll(' ', ' L ')} L ${width - pad},${height - pad} Z`;
-      const first = trend[0];
-      const last = trend[trend.length - 1];
-      const children = [
-        h('path', { key: 'area', d: area, fill: 'var(--dsw-alias-brand-primary, #0969da)', opacity: 0.12 }),
-        h('polyline', {
-          key: 'line', points, fill: 'none',
-          stroke: 'var(--dsw-alias-brand-primary, #0969da)', strokeWidth: 2.5,
-          strokeLinejoin: 'round', strokeLinecap: 'round',
-        }),
-        h('circle', { key: 'dot', cx: x(values.length - 1), cy: y(last.total), r: 4, fill: 'var(--dsw-alias-brand-primary, #0969da)' }),
-        h('text', { key: 'start', x: pad, y: height - 2, fontSize: 10, fill: 'var(--dsw-alias-label-tertiary, #6e7781)' }, formatTime(first.scannedAt).slice(0, 10)),
-        h('text', { key: 'end', x: width - pad, y: height - 2, textAnchor: 'end', fontSize: 10, fill: 'var(--dsw-alias-label-tertiary, #6e7781)' }, formatTime(last.scannedAt).slice(0, 10)),
-        h('text', { key: 'value', x: width - pad, y: 14, textAnchor: 'end', fontSize: 11, fill: 'var(--dsw-alias-label-secondary, #59636e)' }, `${last.total} / 100`),
-      ];
-      return h('svg', {
-        viewBox: `0 0 ${width} ${height}`,
-        role: 'img',
-        'aria-label': label,
-        style: { width: '100%', height: 160, display: 'block' },
-      }, children);
-    }
-
-    function GeoDashboard(props) {
+    /**
+     * The tool call's own card in the transcript: score, dimensions, platform
+     * profile and the top fixes, plus the delta when a previous scan exists.
+     * Rendering stops at the payload the Host already computed.
+     * @param props - tool view props: phase, block, and the presentation meta.
+     */
+    function GeoToolCard(props) {
       const t = typeof props.t === 'function' ? props.t : (key) => key;
-      const [state, setState] = React.useState({ status: 'loading', data: null, error: null, session: null, workspace: null });
-      const [refreshing, setRefreshing] = React.useState(false);
+      const phase = props.phase;
+      const block = props.block;
 
-      const load = React.useCallback(async (manual = false) => {
-        if (manual) setRefreshing(true);
-        try {
-          const next = await props.loadDashboard();
-          setState(next);
-        } catch (error) {
-          setState((previous) => ({ ...previous, status: 'error', error: error && error.message ? error.message : String(error) }));
-        } finally {
-          if (manual) setRefreshing(false);
-        }
-      }, [props]);
+      if (phase === 'preparing' || phase === 'start') {
+        return h('div', { style: styles.card },
+          h('div', { style: styles.sectionLabel }, props.toolName === 'geo_scan' ? t('cardScanning') : t('cardPlanning')),
+          h('div', { style: styles.hint }, block && block.args ? summarizeArgs(block.args) : ''));
+      }
+      if (!block || block.isError) {
+        const reason = block && block.error && block.error.reason ? block.error.reason : t('cardFailed');
+        return h('div', { ...{ style: { ...styles.card, ...styles.error } }, role: 'alert' },
+          h('div', { style: styles.sectionLabel }, t('cardFailed')),
+          h('div', { style: styles.hint }, reason));
+      }
 
-      React.useEffect(() => {
-        void load();
-        const timer = setInterval(() => { void load(); }, 15000);
-        return () => clearInterval(timer);
-      }, []);
+      const meta = block.meta && block.meta.kind ? block.meta : null;
+      if (!meta) return null;
 
       const children = [];
-      const auditedSite = state.data && state.data.url ? state.data.url : null;
-      children.push(h('div', { key: 'head', style: { display: 'flex', flexDirection: 'column', gap: 8 } },
-        h('div', { style: { display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 } },
-          h('h2', { style: styles.title }, t('dashTitle')),
-          h('button', {
-            type: 'button', style: styles.ghost, disabled: refreshing,
-            onClick: () => { void load(true); },
-          }, refreshing ? t('loading') : t('dashRefresh'))),
-        auditedSite
-          ? h('div', { style: { display: 'flex', alignItems: 'baseline', gap: 8, flexWrap: 'wrap' } },
-            h('span', { style: styles.dashCap }, `${t('dashSite')}：`),
-            h('a', {
-              href: auditedSite,
-              target: '_blank',
-              rel: 'noreferrer',
-              style: { ...styles.mono, fontSize: 14, fontWeight: 600, color: 'var(--dsw-alias-brand-primary, #0969da)' },
-            }, auditedSite))
-          : null,
-        h('p', { style: styles.lede }, t('dashLede')),
-        state.session && state.session.cwd
-          ? h('div', { style: styles.hint },
-            `${t('dashWorkspace')}: `,
-            h('span', { style: styles.mono }, state.session.cwd.split('/').filter(Boolean).pop() || state.session.cwd))
-          : null));
+      const dimensionRows = (meta.dimensions ?? []).map((dimension) => h('div', { key: dimension.title, style: styles.cardRow },
+        h('span', { style: styles.label }, dimension.title),
+        h('div', { style: styles.barTrack },
+          h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, dimension.score))}%` } })),
+        h('span', { style: { ...styles.hint, textAlign: 'right' } }, `${dimension.score}`)));
 
-      if (state.status === 'loading' && !state.data) {
-        children.push(h('div', { key: 'loading', style: { ...styles.hint, padding: 8 } }, t('loading')));
-        return h('div', { style: styles.page }, children);
-      }
-      if (state.status === 'error') {
-        children.push(h('div', { key: 'error', role: 'alert', style: { ...styles.card, ...styles.error } },
-          `${t('dashError')}: ${state.error}`));
-        return h('div', { style: styles.page }, children);
-      }
-      if (state.status === 'no-session') {
-        children.push(h('div', { key: 'no-session', style: styles.card },
-          h('div', { style: { ...styles.label, marginBottom: 4 } }, t('dashNoSession')),
-          h('div', { style: styles.hint }, t('dashNoSessionHint'))));
-        return h('div', { style: styles.page }, children);
-      }
-      if (state.status === 'empty') {
-        children.push(h('div', { key: 'empty', style: styles.card },
-          h('div', { style: { ...styles.label, marginBottom: 4 } }, t('dashEmpty')),
-          h('div', { style: styles.hint }, t('dashEmptyHint'))));
-        return h('div', { style: styles.page }, children);
+      const platformRows = (meta.platforms ?? []).map((platform) => h('div', { key: platform.title, style: styles.cardRow },
+        h('span', { style: styles.label }, platform.title),
+        h('div', { style: styles.barTrack },
+          h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, platform.total))}%` } })),
+        h('span', { style: { ...styles.hint, textAlign: 'right' } }, `${platform.total}`)));
+
+      const actionRows = (meta.actions ?? []).map((action) => h('div', { key: action.ruleId, style: styles.cardItem },
+        h('span', { style: styles.cardStrong }, `${action.dimensionTitle} · ${action.title}`),
+        ` — ${action.evidence}`));
+
+      const delta = meta.comparison;
+      children.push(h('div', { key: 'head', style: { display: 'flex', alignItems: 'baseline', gap: 10, flexWrap: 'wrap' } },
+        h('span', { style: styles.cardValue }, meta.kind === 'geo-fix-plan' ? `${meta.actionCount}` : `${meta.total}`),
+        h('span', { style: styles.cardCap }, meta.kind === 'geo-fix-plan' ? t('cardActions') : `${meta.grade} · / 100`),
+        h('a', {
+          href: meta.url, target: '_blank', rel: 'noreferrer',
+          style: { ...styles.mono, fontSize: 12, color: 'var(--dsw-alias-brand-primary, #0969da)' },
+        }, meta.url)));
+
+      if (delta && typeof delta.totalDelta === 'number') {
+        children.push(h('div', {
+          key: 'delta',
+          style: { ...styles.hint, color: delta.totalDelta >= 0 ? 'var(--dsw-alias-state-success-primary, #1a7f37)' : 'var(--dsw-alias-state-error-primary, #cf222e)' },
+        }, `${t('cardDelta')} ${delta.before} → ${delta.after}（${delta.totalDelta >= 0 ? '+' : ''}${delta.totalDelta}）`));
       }
 
-      const dashboard = state.data;
-      const current = dashboard.current;
-      const delta = dashboard.delta;
-      const moduleCard = (key, caption, value, extra) => h('div', { key, style: styles.dashCard },
-        h('div', { style: styles.dashCap }, caption),
-        h('div', { style: styles.dashValue }, value),
-        extra ?? null);
-
-      children.push(h('div', { key: 'cards', style: styles.dashGrid },
-        moduleCard('score', t('dashScore'), `${current.total} / 100`, h('div', {
-          style: { ...styles.dashDelta, color: delta && delta.total !== 0 ? (delta.total > 0 ? 'var(--dsw-alias-state-success-primary, #1a7f37)' : 'var(--dsw-alias-state-error-primary, #cf222e)') : 'var(--dsw-alias-label-tertiary, #6e7781)' },
-        }, `${current.grade} · ${delta ? `${t('dashDelta')} ${signed(delta.total)}` : t('dashNoData')}`)),
-        moduleCard('fixed', t('dashFixed'), delta ? String(delta.fixed.length) : '—'),
-        moduleCard('regressed', t('dashRegressed'), delta ? String(delta.regressed.length) : '—'),
-        moduleCard('still', t('dashStill'), delta ? String(delta.stillFailing) : '—')));
-
-      children.push(h('div', { key: 'trend', style: styles.card },
-        h('div', { style: styles.sectionLabel }, t('dashTrend')),
-        h(Sparkline, {
-          trend: dashboard.trend ?? [],
-          label: t('dashTrend'),
-          emptyLabel: t('dashNoData'),
-        }),
-        h('div', { style: { ...styles.hint, marginTop: 4 } }, `${(dashboard.trend ?? []).length} ${t('dashScans')}`)));
-
-      const dimensionMap = new Map((dashboard.previous?.dimensions ?? []).map((dimension) => [dimension.id, dimension]));
-      children.push(h('div', { key: 'dimensions', style: styles.card },
-        h('div', { style: styles.sectionLabel }, t('dashDimensions')),
-        (current.dimensions ?? []).map((dimension) => {
-          const before = dimensionMap.get(dimension.id);
-          const diff = before ? before.after - before.before : null;
-          return h('div', { key: dimension.id, style: styles.dashRow },
-            h('span', { style: styles.label }, dimension.title),
-            h('div', { style: styles.barTrack },
-              h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, dimension.score))}%` } })),
-            h('span', { style: { ...styles.hint, textAlign: 'right' } },
-              dimension.scored === false ? '—' : `${dimension.score}`,
-              diff === null || dimension.scored === false ? '' : ` (${signed(diff)})`));
-        })));
-
-      if ((current.platforms ?? []).length > 0) {
-        children.push(h('div', { key: 'platforms', style: styles.card },
-          h('div', { style: styles.sectionLabel }, t('dashPlatforms')),
-          current.platforms.map((platform) => h('div', { key: platform.id, style: styles.dashRow },
-            h('span', { style: styles.label }, platform.title),
-            h('div', { style: styles.barTrack },
-              h('div', { style: { ...styles.barFill, width: `${Math.max(0, Math.min(100, platform.total))}%` } })),
-            h('span', { style: { ...styles.hint, textAlign: 'right' } }, `${platform.total}`)))));
+      if (dimensionRows.length > 0) children.push(h('div', { key: 'dimensions' }, dimensionRows));
+      if (platformRows.length > 0) {
+        children.push(h('div', { key: 'platforms', style: { marginTop: 6 } },
+          h('div', { style: styles.sectionLabel }, t('cardPlatforms')),
+          platformRows));
       }
-
-      if ((dashboard.actions ?? []).length > 0) {
-        children.push(h('div', { key: 'actions', style: styles.card },
-          h('div', { style: styles.sectionLabel }, t('dashActions')),
-          h('div', { style: styles.dashList },
-            dashboard.actions.map((action) => h('div', { key: action.ruleId, style: styles.dashItem },
-              h('span', { style: styles.dashStrong }, `${action.dimensionTitle} · ${action.title}`),
-              ` — ${action.evidence}`)))));
+      if (actionRows.length > 0) {
+        children.push(h('div', { key: 'actions', style: { marginTop: 8, display: 'flex', flexDirection: 'column', gap: 4 } },
+          h('div', { style: styles.sectionLabel }, t('cardActions')),
+          actionRows));
       }
-
-      const recent = [...(dashboard.trend ?? [])].reverse().slice(0, 8);
-      if (recent.length > 0) {
-        children.push(h('div', { key: 'recent', style: styles.card },
-          h('div', { style: styles.sectionLabel }, t('dashRecent')),
-          h('div', { style: styles.dashList },
-            recent.map((entry) => h('div', { key: `${entry.scannedAt}-${entry.total}`, style: { ...styles.dashItem, display: 'flex', justifyContent: 'space-between', gap: 12 } },
-              h('span', null, formatTime(entry.scannedAt)),
-              h('span', null, h('span', { style: styles.dashStrong }, `${entry.total}`), ` ${entry.grade}`))))));
+      if (meta.paths && meta.paths.report) {
+        children.push(h('div', { key: 'paths', style: { ...styles.hint, marginTop: 6 } },
+          h('span', { style: styles.mono }, meta.paths.report)));
       }
+      return h('div', { style: styles.card }, children);
+    }
 
-      return h('div', { style: styles.page }, children);
+    function summarizeArgs(args) {
+      try {
+        const parsed = typeof args === 'string' ? JSON.parse(args) : args;
+        return parsed && parsed.url ? parsed.url : '';
+      } catch {
+        return '';
+      }
     }
 
     function remoteSettings(ctx) {
@@ -619,42 +481,6 @@ window.__ModuleLoader__.load({
     function isNotFound(error) {
       const text = `${error && error.code ? error.code : ''} ${error && error.message ? error.message : ''}`;
       return /not.?found|ENOENT|lookup-not-found/i.test(text);
-    }
-
-    async function readDashboard(ctx) {
-      if (!ctx.remote || !ctx.remote.workspaceFiles || !ctx.sessions) {
-        throw new Error('workspace file service unavailable');
-      }
-      const snapshot = ctx.sessions.list.getSnapshot();
-      const sessions = Object.values(snapshot.byId)
-        .filter((session) => session.cwd)
-        .sort((a, b) => b.updatedAt - a.updatedAt)
-        .slice(0, 6);
-      if (sessions.length === 0) return { status: 'no-session', data: null, error: null, session: null };
-
-      let lastError = null;
-      for (const session of sessions) {
-        const result = await ctx.remote.workspaceFiles.readBytes(session.id, '.dsh-geo/dashboard.json', {});
-        if (!result || result.ok !== true) {
-          lastError = result && result.error ? result.error : { message: 'workspace read failed' };
-          if (isNotFound(lastError)) continue;
-          throw new Error(lastError.message || 'workspace read failed');
-        }
-        const bytes = result.value && result.value.data !== undefined ? result.value.data : result.value;
-        const text = new TextDecoder().decode(bytes);
-        return {
-          status: 'ready',
-          data: JSON.parse(text),
-          error: null,
-          session: { id: session.id, cwd: session.cwd },
-        };
-      }
-      return {
-        status: 'empty',
-        data: null,
-        error: lastError ? lastError.message : null,
-        session: { id: sessions[0].id, cwd: sessions[0].cwd },
-      };
     }
 
     async function readNamespace(ctx) {
@@ -692,17 +518,16 @@ window.__ModuleLoader__.load({
         ctx.effect(() => ctx.locale.register(NS, DICT), 'dsh-geo: settings dictionaries');
         const t = ctx.locale.bind(NS);
 
-        ctx.slots.inject('settings.section', () => ctx.slots.register({
-          name: 'settings.section',
-          id: 'geo-dashboard',
-          order: 34,
-          label: () => t('navDashboard'),
-          locale: NS,
-          inject: () => ({
-            loadDashboard: () => readDashboard(ctx),
-          }),
-        }, GeoDashboard));
+        // The card appears where the model's call appears: inside the transcript.
+        // It renders from the tool's presentation payload, so it never parses prose.
+        for (const toolName of ['geo_scan', 'geo_fix_plan']) {
+          ctx.slots.inject('tool.call.toolview', () => ctx.slots.register({
+            name: 'tool.call.toolview',
+            key: toolName,
+          }, (props) => GeoToolCard({ ...props, toolName })));
+        }
 
+        // Settings holds configuration only; the results live in the transcript.
         ctx.slots.inject('settings.section', () => ctx.slots.register({
           name: 'settings.section',
           id: NS,

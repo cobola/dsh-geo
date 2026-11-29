@@ -25,7 +25,7 @@ test('manifest exposes the client half, icon, locales and runtime files', async 
 });
 
 test('locale metadata provides titles and descriptions for both languages', async () => {
-  for (const [language, expected] of [['zh', '网站可见性体检'], ['en', 'Website visibility audit']]) {
+  for (const [language, expected] of [['zh', 'dsh-geo'], ['en', 'dsh-geo']]) {
     const locale = JSON.parse(await fs.readFile(path.join(ROOT, 'locale', `${language}.json`), 'utf8'));
     assert.equal(locale.meta.title, expected);
     assert.ok(locale.meta.description.length > 40);

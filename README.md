@@ -8,8 +8,6 @@
 [![license](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
 [![GitHub release](https://img.shields.io/github/v/release/cobola/dsh-geo)](https://github.com/cobola/dsh-geo/releases)
 
-`dsh-geo` 是一个面向网站维护者、内容团队、SEO/GEO 顾问和开发者的只读、可复现网站可见性体检工具。
-
 `dsh-geo` 是一个只读、可复现的网站 GEO/SEO 结构体检工具：它读取网站实际返回的 HTML、robots.txt、sitemap 和结构化数据，找出影响可见性的具体问题，生成可以直接执行的修复清单，并在修改后用同一套规则复查结果。
 
 它适合维护官网、内容站、文档站和数据产品的产品负责人、内容负责人、SEO/GEO 顾问与开发者。工具不承诺排名，也不猜测任何平台的黑盒算法；它只报告能够从网站和公开平台文档中验证的事实。
@@ -18,7 +16,8 @@
 
 | 入口 | 能力 |
 |---|---|
-| `geo_scan`（DSH 工具） | 抓取并评分一个站点，报告写入 `.dsh-geo/`，自动与上次扫描对比 |
+| `geo_scan`（DSH 工具） | 抓取并评分一个站点，报告写入 `.dsh-geo/`，自动与上次扫描对比；结果以卡片形式出现在该次对话里 |
+| 会话内结果卡 | 模型调用 `geo_scan` / `geo_fix_plan` 后，对话中直接显示分数、五维、平台参考分与优先修复，不用另开页面 |
 | `geo_fix_plan`（DSH 工具） | 把最近一次（或指定的）报告变成按影响力排序的修复清单 |
 | **设置 → GEO 体检**（面板） | 修改抓取页数、robots 策略、限速、超时、体积上限、报告目录、私有目标开关 |
 | CLI（`dsh-geo`） | `scan` / `fix-plan` / `history` / `diff`，支持 `--json` 与 `--fail-under`，可直接进 CI |
@@ -77,7 +76,7 @@ npm install          # 安装唯一的运行时依赖 @deepseek-ai/schemastery
 
 安装后：
 
-1. 在**设置 → 网站可见性体检**里确认默认值（尤其“允许本机/私网目标”，默认关闭）；
+1. 在**设置 → dsh-geo** 里确认默认值（尤其“允许本机/私网目标”，默认关闭）；
 2. 新开一个会话，让 agent 跑一次 `geo_scan`；
 3. 首次安装显示成功但工具没出现时，重启 DSH（替换已安装的 JS 需要重启加载新模块）。
 
@@ -193,7 +192,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 - **只读原始 HTML**：不执行 JavaScript，这是与检索管线对齐的设计；它不测渲染后的 DOM、Core Web Vitals、搜索排名、流量或真实 AI 引用。
 - **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
 - **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@1`。
-- **面板只编辑默认值**：历史与 diff 目前通过 `.dsh-geo/` 文件、CLI 或 agent 查看，尚未做图表 UI。
+- **面板只编辑默认值**：扫描结果出现在对话卡片中；趋势与历史通过 `.dsh-geo/`、CLI 或 `dsh-geo history` 查看，尚未做图标趋势图。
 - **npm 上仅发布命令行与库**：作为 DSH 插件仍建议本地目录链接安装，确保读到当前 checkout。
 
 ## 开发与发布

@@ -216,3 +216,40 @@ test('reportDir may name a subdirectory inside .dsh-geo only', async () => {
     await fs.rm(cwd, { recursive: true, force: true });
   }
 });
+test('tool output carries a bounded presentation payload for the chat card', async () => {
+  const tools = register();
+  const scan = tools.get('geo_scan');
+  assert.equal(typeof scan.output.presentationMeta, 'function');
+
+  const value = {
+    url: 'https://journal123.com/',
+    total: 71.9,
+    grade: 'B',
+    gradeLabel: '可用',
+    pages: 6,
+    counts: { pass: 27, warn: 8, fail: 7, skip: 3 },
+    blockedByRobots: false,
+    dimensions: [{ title: '可发现性', score: 94.2, weight: 25 }],
+    platforms: [{ title: 'Bing / Copilot', total: 100 }],
+    topActions: Array.from({ length: 6 }, (_, index) => ({
+      ruleId: `r${index}`, dimensionTitle: '可引用性', title: `t${index}`, evidence: 'e', fix: 'f',
+    })),
+    comparison: { before: 69.9, after: 71.9, totalDelta: 2 },
+    paths: { report: '.dsh-geo/report.md', latest: '.dsh-geo/latest.json' },
+  };
+  const meta = scan.output.presentationMeta({}, value);
+  assert.equal(meta.kind, 'geo-scan');
+  assert.equal(meta.total, 71.9);
+  assert.equal(meta.actions.length, 3, 'card payload is bounded');
+  assert.equal(meta.dimensions.length, 1);
+  assert.equal(meta.comparison.totalDelta, 2);
+
+  const plan = tools.get('geo_fix_plan');
+  const planMeta = plan.output.presentationMeta({}, {
+    url: 'https://journal123.com/', total: 71.9, grade: 'B', actionCount: 17,
+    topActions: [], comparison: null, planPath: '.dsh-geo/fix-plan.md', jsonPath: '.dsh-geo/fix-plan.json',
+  });
+  assert.equal(planMeta.kind, 'geo-fix-plan');
+  assert.equal(planMeta.actionCount, 17);
+  assert.equal(planMeta.planPath, '.dsh-geo/fix-plan.md');
+});

@@ -56,6 +56,7 @@ function setupHarness({ describeResult, updateResult, react: providedReact } = {
     updates: [],
     describeCalls: 0,
     sections: [],
+    toolviews: [],
     dashboardBytes: new TextEncoder().encode(JSON.stringify({
       formatVersion: 1,
       generatedAt: '2026-06-15T00:00:00.000Z',
@@ -114,12 +115,13 @@ function setupHarness({ describeResult, updateResult, react: providedReact } = {
     },
     slots: {
       inject(name, register) {
-        assert.equal(name, 'settings.section');
         state.injectedInto = name;
+        state.slotNames = [...(state.slotNames ?? []), name];
         register();
       },
       register(options, component) {
-        state.sections.push({ options, component });
+        if (options.name === 'settings.section') state.sections.push({ options, component });
+        if (options.name === 'tool.call.toolview') state.toolviews.push({ options, component });
         return () => {};
       },
     },
@@ -141,37 +143,49 @@ function setupHarness({ describeResult, updateResult, react: providedReact } = {
   return { state, plugin, ctx };
 }
 
-test('client module registers the settings section with localized label and panel component', () => {
+function reactFor(preseed = []) {
+  const react = fakeReact(preseed);
+  globalThis.__geoReact = react;
+  return react;
+}
+
+test('client registers one settings section and one tool card per geo tool', () => {
   assert.ok(spec);
   assert.equal(spec.id, '@cobola/dsh-geo');
   assert.equal(typeof spec.factory, 'function');
 
   const { state, plugin } = setupHarness();
-  assert.deepEqual(plugin.inject, ['slots', 'locale', 'remote', 'remote.settings', 'sessions', 'remote.workspaceFiles']);
+  assert.ok(plugin.inject.includes('slots'));
+  assert.ok(plugin.inject.includes('locale'));
+  assert.ok(plugin.inject.includes('remote.settings'));
   assert.ok(state.dictionaries);
   assert.equal(state.dictionaries.ns, 'dsh-geo');
-  assert.equal(state.dictionaries.dictionaries.zh.nav, '网站可见性体检');
-  assert.equal(state.dictionaries.dictionaries.zh.navDashboard, '可见性效果看板');
+  assert.equal(state.dictionaries.dictionaries.zh.nav, 'dsh-geo');
   assert.ok(state.dictionaries.dictionaries.en.nav);
 
-  assert.equal(state.sections.length, 2);
-  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const settings = state.sections.find((section) => section.options.id === 'dsh-geo');
-  assert.ok(dashboard && settings);
-  assert.equal(dashboard.options.name, 'settings.section');
-  assert.equal(dashboard.options.order, 34);
-  assert.equal(dashboard.options.label(), '可见性效果看板');
-  assert.equal(typeof dashboard.component, 'function');
+  // Settings holds configuration only.
+  assert.equal(state.sections.length, 1);
+  const settings = state.sections[0];
+  assert.equal(settings.options.name, 'settings.section');
+  assert.equal(settings.options.id, 'dsh-geo');
   assert.equal(settings.options.order, 35);
-  assert.equal(settings.options.label(), '网站可见性体检');
   assert.equal(settings.options.locale, 'dsh-geo');
+  assert.equal(settings.options.label(), 'dsh-geo');
   assert.equal(typeof settings.component, 'function');
+
+  // Results live in the transcript, keyed by wire tool name.
+  assert.deepEqual(state.toolviews.map((entry) => entry.options.key), ['geo_scan', 'geo_fix_plan']);
+  assert.ok(state.toolviews.every((entry) => entry.options.name === 'tool.call.toolview'));
+  assert.ok(state.toolviews.every((entry) => typeof entry.component === 'function'));
+  assert.ok(!(state.slotNames ?? []).includes('settings.section') === false);
+
+  // The dashboard page is gone from Settings.
+  assert.ok(!state.sections.some((entry) => entry.options.id === 'geo-dashboard'));
 });
 
-test('panel face loads defaults and writes a revisioned patch', async () => {
+test('settings face loads defaults and writes a revisioned patch', async () => {
   const { state } = setupHarness();
-  const settings = state.sections.find((section) => section.options.id === 'dsh-geo');
-  const face = settings.options.inject();
+  const face = state.sections[0].options.inject();
   const loaded = await face.load();
   assert.equal(loaded.writable, true);
   assert.equal(loaded.values.maxPages, 6);
@@ -182,107 +196,88 @@ test('panel face loads defaults and writes a revisioned patch', async () => {
   assert.equal(saved.revision, 2);
 });
 
-test('panel face surfaces read and write failures', async () => {
+test('settings face surfaces read and write failures', async () => {
   const readFailure = setupHarness({ describeResult: { ok: false, error: { message: 'settings offline' } } });
-  const readFace = readFailure.state.sections.find((section) => section.options.id === 'dsh-geo').options.inject();
-  await assert.rejects(readFace.load(), /settings offline/);
+  await assert.rejects(readFailure.state.sections[0].options.inject().load(), /settings offline/);
 
   const writeFailure = setupHarness({ updateResult: { ok: false, error: { message: 'revision conflict' } } });
-  const writeFace = writeFailure.state.sections.find((section) => section.options.id === 'dsh-geo').options.inject();
+  const writeFace = writeFailure.state.sections[0].options.inject();
   const loaded = await writeFace.load();
   await assert.rejects(writeFace.save({ maxPages: 8 }, loaded.revision), /revision conflict/);
 });
-test('dashboard face reads the newest session workspace and parses dashboard.json', async () => {
-  const { state } = setupHarness();
-  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const face = dashboard.options.inject();
-  const loaded = await face.loadDashboard();
-  assert.equal(loaded.status, 'ready');
-  assert.equal(loaded.data.current.total, 77.4);
-  assert.equal(loaded.session.cwd, '/work/site');
-  assert.equal(state.dashboardCalls, 1);
-});
 
-test('dashboard face reports an empty workspace and a missing session', async () => {
-  const empty = setupHarness();
-  empty.ctx.remote.workspaceFiles.readBytes = async () => ({ ok: false, error: { code: 'workspace-files/not-found', message: 'not found' } });
-  const dashboard = empty.state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const loaded = await dashboard.options.inject().loadDashboard();
-  assert.equal(loaded.status, 'empty');
-
-  const noSession = setupHarness();
-  noSession.ctx.sessions.list.getSnapshot = () => ({ ids: [], byId: {} });
-  const emptyFace = noSession.state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const none = await emptyFace.options.inject().loadDashboard();
-  assert.equal(none.status, 'no-session');
-});
-
-test('dashboard exposes the audited site so the panel can label it', async () => {
-  const { state } = setupHarness();
-  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const loaded = await dashboard.options.inject().loadDashboard();
-  assert.equal(loaded.data.url, 'https://example.test/');
-  const source = await import('node:fs/promises').then((fs) => fs.readFile(new URL('../client.js', import.meta.url), 'utf8'));
-  assert.match(source, /dashSite/);
-  assert.ok(source.includes('auditedSite'));
-});
-
-function reactFor(preseed) {
-  const react = fakeReact(preseed);
-  globalThis.__geoReact = react;
-  return react;
-}
-
-test('dashboard component renders without crashing in every state', async () => {
-  const cases = [
-    { preseed: [{ status: 'loading', data: null, error: null, session: null }], expected: 'no throw' },
-    {
-      preseed: [{ status: 'no-session', data: null, error: null, session: null }, false],
-      expected: 'dashNoSession',
-    },
-    {
-      preseed: [{ status: 'empty', data: null, error: null, session: { id: 's', cwd: '/work/site' } }, false],
-      expected: 'dashEmpty',
-    },
-    {
-      preseed: [{ status: 'error', data: null, error: 'boom', session: null }, false],
-      expected: 'dashError',
-    },
-  ];
-  for (const testCase of cases) {
-    const react = reactFor(testCase.preseed);
-    const { state } = setupHarness({ react });
-    const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
-    const tree = dashboard.component({ t: (key) => key, loadDashboard: async () => ({ status: 'empty' }) });
-    assert.ok(tree, 'component returned a tree');
-    if (testCase.expected !== 'no throw') {
-      const text = JSON.stringify(tree);
-      assert.ok(!text.includes('crash'));
-    }
-  }
-});
-
-test('dashboard header renders the audited site url and its label', async () => {
-  const readyState = {
-    status: 'ready',
-    data: {
-      url: 'https://journal123.com/',
-      current: { total: 71.9, grade: 'B', gradeLabel: 'B', counts: { pass: 1, warn: 0, fail: 0, skip: 0 }, dimensions: [], platforms: [] },
-      previous: null,
-      delta: null,
-      trend: [{ scannedAt: '2026-11-29T00:00:00.000Z', total: 71.9, grade: 'B', url: 'https://journal123.com/' }],
-      actions: [],
-    },
-    error: null,
-    session: { id: 's', cwd: '/work/site' },
-  };
-  // Seed useState with the ready state so the first render paints real data.
-  const react = reactFor([readyState, false]);
+test('geo tool card renders loading, error and result phases without crashing', () => {
+  const react = reactFor([]);
   const { state } = setupHarness({ react });
-  const dashboard = state.sections.find((section) => section.options.id === 'geo-dashboard');
-  const tree = dashboard.component({ t: (key) => key, loadDashboard: async () => readyState });
-  const text = JSON.stringify(tree);
-  assert.ok(text.includes('https://journal123.com/'), 'audited site url is rendered');
-  assert.ok(text.includes('dashSite'), 'site label is rendered');
-  assert.ok(text.includes('dashWorkspace'), 'workspace hint is rendered');
+  const scanCard = state.toolviews.find((entry) => entry.options.key === 'geo_scan');
+  assert.ok(scanCard);
+
+  const preparing = scanCard.component({
+    t: (key) => key,
+    toolName: 'geo_scan',
+    phase: 'preparing',
+    block: { args: '{"url":"https://journal123.com"}' },
+  });
+  assert.ok(preparing);
+
+  const failed = scanCard.component({
+    t: (key) => key,
+    toolName: 'geo_scan',
+    phase: 'result',
+    block: { isError: true, error: { reason: 'robots refused' } },
+  });
+  assert.equal(failed.props.role, 'alert');
+
+  const result = scanCard.component({
+    t: (key) => key,
+    toolName: 'geo_scan',
+    phase: 'result',
+    block: {
+      isError: false,
+      meta: {
+        kind: 'geo-scan',
+        url: 'https://journal123.com/',
+        total: 71.9,
+        grade: 'B',
+        pages: 6,
+        dimensions: [{ title: '可发现性', score: 94.2, weight: 25 }],
+        platforms: [{ title: 'Bing / Copilot', total: 100 }],
+        actions: [{ ruleId: 'cite.freshness', dimensionTitle: '可引用性', title: '内容时效可判定', evidence: '未声明日期', fix: '加 dateModified' }],
+        comparison: { before: 69.9, after: 71.9, totalDelta: 2 },
+        paths: { report: '.dsh-geo/report.md' },
+      },
+    },
+  });
+  const text = JSON.stringify(result);
+  assert.ok(text.includes('71.9'), 'score is rendered');
+  assert.ok(text.includes('journal123.com'), 'audited url is rendered');
+  assert.ok(text.includes('可发现性'), 'dimension row is rendered');
+  assert.ok(text.includes('Bing / Copilot'), 'platform row is rendered');
+  assert.ok(text.includes('内容时效可判定'), 'top fix is rendered');
+  assert.ok(text.includes('.dsh-geo/report.md'), 'report path is rendered');
+
+  const planCard = state.toolviews.find((entry) => entry.options.key === 'geo_fix_plan');
+  const plan = planCard.component({
+    t: (key) => key,
+    toolName: 'geo_fix_plan',
+    phase: 'result',
+    block: {
+      isError: false,
+      meta: { kind: 'geo-fix-plan', url: 'https://journal123.com/', actionCount: 17, actions: [], paths: {} },
+    },
+  });
+  assert.ok(JSON.stringify(plan).includes('17'));
+});
+
+test('a tool card without a presentation payload renders nothing', () => {
+  const react = reactFor([]);
+  const { state } = setupHarness({ react });
+  const scanCard = state.toolviews.find((entry) => entry.options.key === 'geo_scan');
+  const rendered = scanCard.component({
+    t: (key) => key,
+    toolName: 'geo_scan',
+    phase: 'result',
+    block: { isError: false },
+  });
+  assert.equal(rendered, null);
 });

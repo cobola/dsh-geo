@@ -252,6 +252,65 @@ function planRender(args, value) {
   return [{ type: 'text', text: lines.join('\n') }];
 }
 
+
+/**
+ * Bounded facts for the in-chat tool card. The card renders this instead of
+ * parsing model-facing prose, so the numbers a developer sees in the transcript
+ * are the same ones the tool returned.
+ * @param value - the tool's canonical output value.
+ */
+export function scanPresentation(value) {
+  return {
+    kind: 'geo-scan',
+    url: value.url,
+    total: value.total,
+    grade: value.grade,
+    gradeLabel: value.gradeLabel,
+    pages: value.pages,
+    counts: value.counts,
+    blockedByRobots: value.blockedByRobots,
+    dimensions: (value.dimensions ?? []).map((dimension) => ({
+      title: dimension.title,
+      score: dimension.score,
+      weight: dimension.weight,
+    })),
+    platforms: (value.platforms ?? []).map((platform) => ({
+      title: platform.title,
+      total: platform.total,
+    })),
+    actions: (value.topActions ?? []).slice(0, 3).map((action) => ({
+      ruleId: action.ruleId,
+      dimensionTitle: action.dimensionTitle,
+      title: action.title,
+      evidence: action.evidence,
+      fix: action.fix,
+    })),
+    comparison: value.comparison ?? null,
+    paths: value.paths ?? {},
+  };
+}
+
+/** Presentation payload for the fix-plan card. */
+export function planPresentation(value) {
+  return {
+    kind: 'geo-fix-plan',
+    url: value.url,
+    total: value.total,
+    grade: value.grade,
+    actionCount: value.actionCount,
+    actions: (value.topActions ?? []).slice(0, 3).map((action) => ({
+      ruleId: action.ruleId,
+      dimensionTitle: action.dimensionTitle,
+      title: action.title,
+      evidence: action.evidence,
+      fix: action.fix,
+    })),
+    comparison: value.comparison ?? null,
+    planPath: value.planPath,
+    jsonPath: value.jsonPath,
+  };
+}
+
 export function apply(ctx, config) {
   const scanDefinition = {
     name: 'geo_scan',
@@ -262,7 +321,7 @@ export function apply(ctx, config) {
       'It never edits the site, measures rankings or traffic, or guarantees AI citations. Review the evidence, apply changes in your normal workflow, then re-run with the same reference time to verify repairs.',
     ].join(' '),
     parameters: scanParameters,
-    output: { schema: scanOutputSchema, render: scanRender },
+    output: { schema: scanOutputSchema, render: scanRender, presentationMeta: (args, value) => scanPresentation(value) },
     timeoutMs: 180_000,
     async execute(args, exec) {
       if (exec.signal.aborted) throw exec.signal.reason ?? new Error('scan aborted');
@@ -340,7 +399,7 @@ export function apply(ctx, config) {
       'Writes .dsh-geo/fix-plan.md and .dsh-geo/fix-plan.json. It never edits the site; apply the changes with your own tools, then run geo_scan again.',
     ].join(' '),
     parameters: planParameters,
-    output: { schema: planOutputSchema, render: planRender },
+    output: { schema: planOutputSchema, render: planRender, presentationMeta: (args, value) => planPresentation(value) },
     async execute(args, exec) {
       if (exec.signal.aborted) throw exec.signal.reason ?? new Error('plan aborted');
       const input = args !== null && typeof args === 'object' ? args : {};
