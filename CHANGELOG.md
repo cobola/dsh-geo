@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.4.0 - 2026-11-29
+
+### Changed
+
+- Audit results now appear as a card in the transcript, under the tool call that
+  produced them: score, five dimensions, platform reference scores and the top
+  fixes, plus the delta against the previous scan.
+- `geo_scan` and `geo_fix_plan` publish a bounded `presentationMeta` payload, so
+  the card renders structured facts instead of parsing model-facing prose.
+- The Settings panel now holds configuration only. The dashboard page it used to
+  contain was removed along with its cross-session site guessing.
+- Plugin and Settings labels use the brand name `dsh-geo` instead of a
+  translated product name.
+
+
 ## 0.3.1 - 2026-11-29
 
 ### Fixes
