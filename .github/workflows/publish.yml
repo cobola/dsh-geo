@@ -56,4 +56,10 @@ jobs:
           }
 
       - name: Publish with npm Trusted Publishing
-        run: npm publish --access public
+        run: |
+          VERSION=$(node -p "require('./package.json').version")
+          if npm view "@cobola/dsh-geo@$VERSION" version >/dev/null 2>&1; then
+            echo "@cobola/dsh-geo@$VERSION is already published; skipping."
+            exit 0
+          fi
+          npm publish --access public
