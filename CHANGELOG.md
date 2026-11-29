@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.11.0 - 2026-11-29
+
+### Features
+
+- Add schema.org completeness checking: every typed entity is compared against
+  the properties its type actually needs (`Article` needs headline/author/
+  datePublished, `Product` needs name/offers, …), and the gap is named.
+- Add page-type/schema matching. The inference uses observable signals only
+  (URL path, cart copy, FAQ entities) and is reported as a warning, never a hard
+  failure, because inference can be wrong.
+- Add an optional WebMCP check (W3C Web Machine Learning CG draft): forms
+  declaring `toolname`/`tooldescription` are recognised. Plain search forms
+  report `skip`, not a defect.
+- Rubric is now 56 checks: SEO 28, AEO 16, GEO 12.
+
+### Notes
+
+- Google rich-result membership is encoded separately from schema.org
+  requirements, so the audit never implies a rich result it cannot verify.
+
+
 ## 0.10.0 - 2026-11-29
 
 ### Features

@@ -1,4 +1,4 @@
-# GEO 评分规则（geo-rubric@2）
+# GEO 评分规则（geo-rubric@3）
 
 本文件由 `scripts/gen-docs.mjs` 从 `lib/rules.js` 生成，请勿手工编辑。改规则后运行 `npm run docs`。
 
@@ -14,7 +14,7 @@
 
 ## 2. 规则表
 
-共 53 条规则，分归三个支柱：SEO 26 条、AEO 16 条、GEO 11 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
+共 56 条规则，分归三个支柱：SEO 28 条、AEO 16 条、GEO 12 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
 
 ### 可发现性（25 分）
 
@@ -52,6 +52,8 @@
 | `seo.viewport` | SEO | 2 | 移动端视口声明 | 在 <head> 输出 <meta name="viewport" content="width=device-width, initial-scale=1">；缺少它会让移动端按桌面宽度渲染。 |
 | `seo.image-dimensions` | SEO | 2 | 图片声明宽高 | 为 <img> 写上 width/height 或使用 aspect-ratio，避免加载时布局跳动（CLS）。 |
 | `seo.image-lazy` | SEO | 1 | 首屏外图片懒加载 | 给首屏以下的图片加 loading="lazy"，首屏图不要加，避免延迟最大内容渲染。 |
+| `seo.schema-fields` | SEO | 3 | 结构化数据字段完整 | 按 schema.org 定义补齐必备属性：Article 要 headline/author/datePublished，Product 要 name 与 offers，Organization 要 name 与 url。 |
+| `seo.schema-matches-page-type` | SEO | 2 | 页面类型与结构化数据匹配 | 内容页输出 Article/BlogPosting，商品页输出 Product，问答页输出 FAQPage；类型与内容不符会被忽略。 |
 
 ### 可引用性（25 分）
 
@@ -86,6 +88,7 @@
 
 | 规则 ID | 支柱 | 权重 | 检查项 | 修复建议 |
 |---|---|---|---|---|
+| `geo.agent-tools` | GEO | 2 | 可选：WebMCP agent 工具声明 | 可选能力：若希望 agent 直接调用站内功能，给 <form> 加 toolname/tooldescription（W3C WebMCP 草案）；普通内容站不需要。 |
 | `manifest.llms-txt` | GEO | 2 | llms.txt（可选，非 Google 必需） | 可选：若需要服务非 Google 的 agent/工具，可发布 llms.txt（# 标题 + ## 分节 + Markdown 链接）。Google Search 明确不使用 llms.txt，不要把它当作 Google 排名手段。 |
 | `manifest.llms-structure` | GEO | 1 | llms.txt 结构完整（可选） | 若提供 llms.txt，至少包含 2 个 ## 分节和 3 个指向正文的 Markdown 链接。注意：Google Search 不使用该文件。 |
 | `manifest.structured-breadth` | GEO | 2 | schema.org 类型覆盖面（富结果） | 按页面类型输出 schema（Organization/WebSite、Article、FAQPage、BreadcrumbList），用于富结果与实体消歧。Google 明确表示生成式 AI 不需要特殊 schema。 |

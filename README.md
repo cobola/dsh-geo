@@ -167,7 +167,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.10.0
+- uses: cobola/dsh-geo@v0.11.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
@@ -199,7 +199,7 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 | 实体与信任 | 15 | 站点身份是否可核实（HTTPS、组织实体、联系方式、安全头） |
 | 机器说明书 | 15 | llms.txt、结构化数据、OpenGraph、feed、Link 提示 |
 
-45 条可审计检查，维度内按权重归一化；`pass` 计 1、`warn` 计 0.5、`fail` 计 0、`skip` 移出分母。总分是五维加权平均。完整规则、阈值与修复建议见 **[docs/RULES.md](docs/RULES.md)**（由 `lib/rules.js` 生成）。
+56 条可审计检查，维度内按权重归一化；`pass` 计 1、`warn` 计 0.5、`fail` 计 0、`skip` 移出分母。总分是五维加权平均。完整规则、阈值与修复建议见 **[docs/RULES.md](docs/RULES.md)**（由 `lib/rules.js` 生成）。
 
 ### 内容生成器（可选）
 
@@ -275,6 +275,8 @@ lib/html.js         无依赖 HTML 解析与事实抽取
 lib/scan.js         抓取流程
 lib/rules.js        45 条 Core 规则（唯一事实源）
 lib/platforms/      平台 profile（Bing、百度、OpenAI、Perplexity 已实现）
+lib/schema.js       schema.org 字段完整性、页面类型匹配
+lib/generate.js     llms.txt 与 FAQ JSON-LD 生成器
 lib/ci.js           CI 审计、基线与质量门禁
 lib/mcp.js          stdio MCP server（零依赖手写 JSON-RPC）
 bin/dsh-geo-mcp.js  MCP 二进制入口

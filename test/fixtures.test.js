@@ -34,13 +34,13 @@ test('fixture scores are pinned and reproducible', async () => {
     assert.equal(report.total, expected.total, `${name} total`);
     assert.equal(report.grade, expected.grade, `${name} grade`);
     assert.equal(scan.pages.length, expected.pages, `${name} page count`);
-    assert.equal(report.findings.length, 53, `${name} finding count`);
+    assert.equal(report.findings.length, 56, `${name} finding count`);
   }
 });
 
 test('good-static passes every rule and exposes the machine surfaces', async () => {
   const { scan, report } = await scanFixture('good-static');
-  assert.equal(report.counts.pass, 52);
+  assert.equal(report.counts.pass, 54);
   assert.equal(report.counts.fail, 0);
   assert.equal(report.counts.warn, 0);
   assert.ok(report.findings.every((finding) => finding.status === 'pass' || finding.status === 'skip'));
