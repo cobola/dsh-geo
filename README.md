@@ -166,7 +166,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.6.0
+- uses: cobola/dsh-geo@v0.7.0
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
@@ -207,7 +207,8 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 | Google | 已实现（作为 Core 的规范边界） | Googlebot、Search 技术要求、Google 明确不需要的 GEO 手段 |
 | Bing / Copilot | 已实现 | Bingbot / BingPreview 可达性、页面级 bingbot 指令、sitemap、站长验证、`data-nosnippet` |
 | 百度 | 已实现 | Baiduspider 与 Baiduspider-render 可达性、robots 编码、sitemap 与根目录位置、抓取稳定性、正文直出、TDK、移动端视口；百度 AI 引用标准未公开 |
-| OpenAI / Perplexity | 规划中 | crawler 与 robots 控制检查 |
+| OpenAI / ChatGPT | 已实现 | `OAI-SearchBot` 与 `GPTBot` 分开检查，含训练策略误伤搜索的告警 |
+| Perplexity | 已实现 | `PerplexityBot`（索引）与 `Perplexity-User`（实时抓取）分开检查 |
 
 平台分在报告、CLI 与看板中单独显示，**从不计入 Core 总分**，也不代表任何平台的排名或引用结果。规则与官方来源见 [docs/PROFILES.md](docs/PROFILES.md)，Google 边界见 [docs/GOOGLE.md](docs/GOOGLE.md)。
 
@@ -256,7 +257,7 @@ lib/robots.js       robots.txt 解析
 lib/html.js         无依赖 HTML 解析与事实抽取
 lib/scan.js         抓取流程
 lib/rules.js        45 条 Core 规则（唯一事实源）
-lib/platforms/      平台 profile（Bing、百度已实现）
+lib/platforms/      平台 profile（Bing、百度、OpenAI、Perplexity 已实现）
 lib/ci.js           CI 审计、基线与质量门禁
 action.yml          GitHub composite action
 lib/score.js        评分聚合（纯函数）

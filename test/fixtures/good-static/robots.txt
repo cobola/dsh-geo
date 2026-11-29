@@ -5,6 +5,11 @@ User-agent: *
 Allow: /
 Disallow: /admin/
 
+# 搜索用途与训练用途分开声明：搜索爬虫决定能否被检索到，
+# 训练爬虫决定内容是否用于模型训练，两者互不影响。
+User-agent: OAI-SearchBot
+Allow: /
+
 User-agent: GPTBot
 Allow: /
 
@@ -12,6 +17,9 @@ User-agent: ClaudeBot
 Allow: /
 
 User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
 Allow: /
 
 User-agent: Google-Extended

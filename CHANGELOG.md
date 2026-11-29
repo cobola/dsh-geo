@@ -1,5 +1,23 @@
 # Changelog
 
+## 0.7.0 - 2026-11-29
+
+### Features
+
+- Add the OpenAI profile: `OAI-SearchBot` (search) and `GPTBot` (training) are
+  checked separately, including a warning when a training-block also removes the
+  site from search.
+- Add the Perplexity profile: `PerplexityBot` (index) and `Perplexity-User`
+  (live fetch) are checked separately, with an explicit result for the
+  index-only trade-off.
+- Record per-crawler robots facts (`crawlers`) in the scan artifact.
+
+### Fixtures
+
+- The good fixture now declares `OAI-SearchBot` and `Perplexity-User` so it
+  demonstrates the separate search/training and index/fetch declarations.
+
+
 ## 0.6.0 - 2026-11-29
 
 ### Features

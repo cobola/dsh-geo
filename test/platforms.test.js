@@ -137,7 +137,7 @@ test('platform findings appear in reports and fix plans but stay separate', asyn
 
   const plan = buildFixPlan(report, { scan: null, diff: null });
   assert.match(plan.markdown, /## 平台适配建议（不计入 Core 总分）/);
-  assert.ok(plan.actions.every((action) => !action.ruleId.startsWith('bing.')));
+  assert.ok(plan.actions.every((action) => !/^(bing|baidu|openai|perplexity)\./.test(action.ruleId)));
 
   const platforms = evaluatePlatforms({
     scan: { robots: { found: false, unreachable: false }, sitemap: { valid: false, found: false } },
@@ -145,7 +145,7 @@ test('platform findings appear in reports and fix plans but stay separate', asyn
     pages: [],
     factsPages: [],
   });
-  assert.deepEqual(platforms.map((platform) => platform.id), ['bing', 'baidu']);
+  assert.deepEqual(platforms.map((platform) => platform.id), ['bing', 'baidu', 'openai', 'perplexity']);
   assert.equal(platforms[0].id, 'bing');
 });
 
@@ -158,4 +158,73 @@ test('Baidu limitation reaches the report and the card payload', async () => {
   const summary = summarizeReport(report);
   const baidu = summary.platforms.find((platform) => platform.id === 'baidu');
   assert.match(baidu.limitation, /未公开/, 'card payload carries the limitation');
+});
+
+test('OpenAI profile separates search access from training access', async () => {
+  const good = await audit('good-static');
+  const openai = good.platforms.find((platform) => platform.id === 'openai');
+  assert.equal(openai.total, 100, 'explicitly declaring both crawlers passes');
+  assert.match(openai.limitation, /未公开/, 'states what OpenAI has not published');
+  assert.ok(openai.sources.some((url) => url.includes('developers.openai.com')));
+
+  // Training-only block: search stays reachable, which is the common setup.
+  const trainingBlocked = await audit('bad-spa', {
+    server: {
+      routes: {
+        '/robots.txt': { body: 'User-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /\n\nUser-agent: *\nAllow: /\n' },
+      },
+    },
+  });
+  const blocked = trainingBlocked.platforms.find((platform) => platform.id === 'openai');
+  assert.equal(blocked.findings.find((f) => f.id === 'openai.searchbot-access').status, 'pass');
+  assert.equal(blocked.findings.find((f) => f.id === 'openai.no-accidental-block').status, 'pass');
+
+  // Blocking both removes the site from ChatGPT search entirely.
+  const bothBlocked = await audit('bad-spa', {
+    server: {
+      routes: {
+        '/robots.txt': { body: 'User-agent: GPTBot\nDisallow: /\n\nUser-agent: OAI-SearchBot\nDisallow: /\n' },
+      },
+    },
+  });
+  const both = bothBlocked.platforms.find((platform) => platform.id === 'openai');
+  assert.equal(both.findings.find((f) => f.id === 'openai.searchbot-access').status, 'fail');
+  assert.equal(both.findings.find((f) => f.id === 'openai.no-accidental-block').status, 'fail');
+});
+
+test('Perplexity profile distinguishes indexing from live fetch', async () => {
+  const good = await audit('good-static');
+  const perplexity = good.platforms.find((platform) => platform.id === 'perplexity');
+  assert.equal(perplexity.total, 100);
+  assert.match(perplexity.limitation, /未公开/);
+
+  // Keeping the index while refusing live fetches is a deliberate trade-off.
+  const indexOnly = await audit('bad-spa', {
+    server: {
+      routes: {
+        '/robots.txt': { body: 'User-agent: PerplexityBot\nAllow: /\n\nUser-agent: Perplexity-User\nDisallow: /\n\nUser-agent: *\nAllow: /\n' },
+      },
+    },
+  });
+  const indexFindings = indexOnly.platforms.find((platform) => platform.id === 'perplexity');
+  assert.equal(indexFindings.findings.find((f) => f.id === 'perplexity.bot-access').status, 'pass');
+  assert.equal(indexFindings.findings.find((f) => f.id === 'perplexity.user-crawler').status, 'warn');
+  assert.equal(indexFindings.findings.find((f) => f.id === 'perplexity.index-vs-fetch').status, 'pass');
+
+  const bothBlocked = await audit('bad-spa', {
+    server: { routes: { '/robots.txt': { body: 'User-agent: PerplexityBot\nDisallow: /\n\nUser-agent: Perplexity-User\nDisallow: /\n' } } },
+  });
+  const blocked = bothBlocked.platforms.find((platform) => platform.id === 'perplexity');
+  assert.equal(blocked.findings.find((f) => f.id === 'perplexity.bot-access').status, 'fail');
+  assert.equal(blocked.findings.find((f) => f.id === 'perplexity.index-vs-fetch').status, 'fail');
+});
+
+test('all four profile limitations reach the report', async () => {
+  const report = await audit('good-static');
+  const markdown = renderAuditMarkdown(report, { scan: null, diff: null });
+  for (const title of ['百度搜索', 'OpenAI / ChatGPT', 'Perplexity']) {
+    assert.ok(markdown.includes(title), `${title} appears in the platform table`);
+  }
+  assert.match(markdown, /OpenAI 只公开了爬虫身份/, 'OpenAI limitation is stated');
+  assert.match(markdown, /Perplexity 公开了爬虫身份/, 'Perplexity limitation is stated');
 });
