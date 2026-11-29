@@ -1,0 +1,378 @@
+#!/usr/bin/env node
+/**
+ * dsh-geo CLI — the same engine and storage the plugin tools use.
+ *
+ * Commands:
+ *   scan <url>           audit a site; optionally persist and diff
+ *   fix-plan             turn the latest (or named) report into a fix list
+ *   history              list saved audits in .dsh-geo/history
+ *   diff <a> <b>         compare two saved reports
+ */
+
+import { createRequire } from 'node:module';
+import fs from 'node:fs/promises';
+import path from 'node:path';
+
+import { auditSite, persistAudit, planFromReport } from '../lib/audit.js';
+import { diffReports } from '../lib/report.js';
+import { listAudits, resolveStoreDir } from '../lib/store.js';
+
+const require = createRequire(import.meta.url);
+const { version } = require('../package.json');
+
+const HELP = `dsh-geo ${version} — deterministic GEO/SEO audit
+
+Usage:
+  dsh-geo scan <url> [options]
+  dsh-geo fix-plan [options]
+  dsh-geo history [options]
+  dsh-geo diff <before.json> <after.json> [--json]
+  dsh-geo --help | --version
+
+scan options:
+  --json                 Print { scan, score } as JSON.
+  --save                 Write .dsh-geo/latest.json, history/, report.md and diff.
+  --dir <path>           Report directory inside .dsh-geo/ (default .dsh-geo).
+  --fail-under <score>   Exit 3 when the total is below this score (0–100).
+  --max-pages <n>        Pages to crawl (default 6).
+  --now <iso>            Reference time for freshness; reuse it to isolate code changes.
+  --no-robots            Ignore robots.txt (opt-in; only for sites you own).
+  --allow-private        Allow loopback/private targets (local audits only).
+  --insecure-tls         Skip TLS verification (local/test only).
+  --timeout <ms>         Per-request timeout (default 10000).
+  --rate-limit <ms>      Per-host minimum interval (default 250).
+  --user-agent <ua>      Crawler User-Agent.
+
+fix-plan options:
+  --dir <path>           Report directory (default .dsh-geo).
+  --report <path>        Use a specific report instead of .dsh-geo/latest.json.
+  --json                 Print the plan payload as JSON.
+
+history options:
+  --dir <path>           Report directory (default .dsh-geo).
+  --limit <n>            Entries to show (default 10).
+  --json                 Print entries as JSON.
+
+Exit codes: 0 completed, 1 error, 2 usage, 3 score below --fail-under.
+
+Reports stay inside <cwd>/.dsh-geo/. The scanner honors robots.txt, refuses
+private destinations, and rate-limits requests by default.`;
+
+function defaults() {
+  return {
+    json: false,
+    save: false,
+    dir: '.dsh-geo',
+    failUnder: null,
+    maxPages: 6,
+    now: null,
+    respectRobots: true,
+    allowPrivate: false,
+    insecureTls: false,
+    timeoutMs: 10_000,
+    rateLimitMs: 250,
+    userAgent: undefined,
+    report: null,
+    limit: 10,
+  };
+}
+
+const VALUE_OPTIONS = new Set([
+  'dir', 'fail-under', 'max-pages', 'now', 'timeout', 'rate-limit',
+  'user-agent', 'report', 'limit',
+]);
+
+function parseArgs(argv) {
+  const command = [];
+  const options = defaults();
+  const queue = [...argv];
+  while (queue.length > 0) {
+    const token = queue.shift();
+    if (!token.startsWith('--')) {
+      command.push(token);
+      continue;
+    }
+    const withoutPrefix = token.slice(2);
+    const equals = withoutPrefix.indexOf('=');
+    const key = (equals === -1 ? withoutPrefix : withoutPrefix.slice(0, equals));
+    const inline = equals === -1 ? undefined : withoutPrefix.slice(equals + 1);
+    if (key === 'help') { options.help = true; continue; }
+    if (key === 'version') { options.version = true; continue; }
+    if (!VALUE_OPTIONS.has(key)) {
+      if (!['json', 'save', 'no-robots', 'allow-private', 'insecure-tls'].includes(key)) {
+        throw new Error(`Unknown option: --${key}`);
+      }
+    }
+    const value = VALUE_OPTIONS.has(key) ? (inline ?? queue.shift()) : true;
+    if (VALUE_OPTIONS.has(key) && value === undefined) throw new Error(`Missing value for --${key}`);
+    switch (key) {
+      case 'json': options.json = true; break;
+      case 'save': options.save = true; break;
+      case 'no-robots': options.respectRobots = false; break;
+      case 'allow-private': options.allowPrivate = true; break;
+      case 'insecure-tls': options.insecureTls = true; break;
+      case 'dir': options.dir = value; break;
+      case 'now': options.now = value; break;
+      case 'report': options.report = value; break;
+      case 'user-agent': options.userAgent = value; break;
+      case 'fail-under': options.failUnder = Number(value); break;
+      case 'max-pages': options.maxPages = Number(value); break;
+      case 'timeout': options.timeoutMs = Number(value); break;
+      case 'rate-limit': options.rateLimitMs = Number(value); break;
+      case 'limit': options.limit = Number(value); break;
+      default: throw new Error(`Unknown option: --${key}`);
+    }
+  }
+  return { command, options };
+}
+
+function validate(options, commandName) {
+  if (!Number.isInteger(options.maxPages) || options.maxPages < 1) throw new Error('--max-pages must be a positive integer');
+  if (!Number.isFinite(options.timeoutMs) || options.timeoutMs <= 0) throw new Error('--timeout must be positive');
+  if (!Number.isFinite(options.rateLimitMs) || options.rateLimitMs < 0) throw new Error('--rate-limit must be zero or positive');
+  if (options.failUnder !== null && (!Number.isFinite(options.failUnder) || options.failUnder < 0 || options.failUnder > 100)) {
+    throw new Error('--fail-under must be between 0 and 100');
+  }
+  if (options.now !== null && !Number.isFinite(Date.parse(options.now))) throw new Error(`--now is not a valid ISO time: ${options.now}`);
+  if (!Number.isInteger(options.limit) || options.limit < 1) throw new Error('--limit must be a positive integer');
+  if (commandName !== 'scan' && (options.maxPages !== 6 || options.now !== null || !options.respectRobots
+    || options.allowPrivate || options.insecureTls || options.timeoutMs !== 10_000 || options.rateLimitMs !== 250)) {
+    throw new Error(`Scan-only options are not accepted by "${commandName}"`);
+  }
+}
+
+function bar(score) {
+  const filled = Math.round(Math.max(0, Math.min(100, score)) / 10);
+  return `${'█'.repeat(filled)}${'░'.repeat(10 - filled)}`;
+}
+
+function signed(value) {
+  return value > 0 ? `+${value}` : String(value);
+}
+
+function renderScan(report, scan, extras = {}) {
+  const lines = [];
+  lines.push(`GEO 体检  ${report.startUrl}`);
+  lines.push(`总分 ${report.total} / 100  ${bar(report.total)}  ${report.grade}（${report.gradeLabel}）`);
+  lines.push(`${scan.stats.pages} 个页面 · ${report.findings.length} 项检查 · 通过 ${report.counts.pass} / 部分 ${report.counts.warn} / 失败 ${report.counts.fail} / 不适用 ${report.counts.skip}`);
+  lines.push('');
+  for (const dimension of report.dimensions) {
+    lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  权重 ${dimension.weight}`);
+  }
+  if (report.blockedByRobots) {
+    lines.push('');
+    lines.push('robots.txt 拒绝了扫描 UA，未抓取任何页面。用 --no-robots 可在本地显式绕过。');
+  }
+  if (extras.diff) {
+    lines.push('');
+    lines.push(`对照上次 ${extras.diff.previous.scannedAt}：${extras.diff.total.before} → ${extras.diff.total.after}（${signed(extras.diff.total.delta)}）`);
+    if (extras.diff.fixed.length > 0) lines.push(`已修复：${extras.diff.fixed.map((entry) => entry.ruleId).join(', ')}`);
+    if (extras.diff.regressed.length > 0) lines.push(`出现回归：${extras.diff.regressed.map((entry) => entry.ruleId).join(', ')}`);
+  }
+  if (report.actions.length > 0) {
+    lines.push('');
+    lines.push('优先修复（按影响力排序）：');
+    report.actions.forEach((action, index) => {
+      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}分] ${action.title} — ${action.evidence}`);
+      lines.push(`   → ${action.fix}`);
+    });
+  }
+  if (extras.paths) {
+    lines.push('');
+    lines.push(`已保存：${extras.paths.latest} · ${extras.paths.report}`);
+    lines.push(`生成修复清单：dsh-geo fix-plan --dir ${extras.dir ?? '.dsh-geo'}`);
+  } else {
+    lines.push('');
+    lines.push('加 --save 可把完整报告写入 .dsh-geo/，并与上次扫描对比。');
+  }
+  return lines.join('\n');
+}
+
+async function loadPayload(file) {
+  let raw;
+  try {
+    raw = JSON.parse(await fs.readFile(file, 'utf8'));
+  } catch (error) {
+    throw new Error(`Cannot read report ${file}: ${error.message}`);
+  }
+  if (raw?.score?.findings) return raw;
+  if (raw?.findings && typeof raw.total === 'number') return { score: raw, url: raw.startUrl ?? null, scan: null };
+  throw new Error(`Not an audit report: ${file}`);
+}
+
+async function commandScan(positionals, options) {
+  const url = positionals[0];
+  if (!url) throw new Error('Missing <url>');
+  if (positionals.length > 1) throw new Error(`Unexpected argument: ${positionals[1]}`);
+  const cwd = process.cwd();
+
+  const { scan, report } = await auditSite(url, {
+    maxPages: options.maxPages,
+    respectRobots: options.respectRobots,
+    allowPrivate: options.allowPrivate,
+    insecureTls: options.insecureTls,
+    timeoutMs: options.timeoutMs,
+    rateLimitMs: options.rateLimitMs,
+    userAgent: options.userAgent,
+    now: options.now ?? undefined,
+  });
+
+  let persisted = null;
+  if (options.save) {
+    persisted = await persistAudit(cwd, { scan, report, reportDir: options.dir });
+  }
+
+  if (options.json) {
+    const payload = { scan, score: report };
+    if (persisted) {
+      payload.saved = {
+        latest: path.relative(cwd, persisted.paths.latestPath),
+        history: path.relative(cwd, persisted.paths.historyPath),
+        report: path.relative(cwd, persisted.paths.reportPath),
+      };
+      payload.diff = persisted.diff;
+    }
+    process.stdout.write(`${JSON.stringify(payload, null, 2)}\n`);
+  } else {
+    const extras = {};
+    if (persisted) {
+      extras.paths = {
+        latest: path.relative(cwd, persisted.paths.latestPath),
+        report: path.relative(cwd, persisted.paths.reportPath),
+      };
+      extras.dir = options.dir;
+      extras.diff = persisted.diff;
+    }
+    process.stdout.write(`${renderScan(report, scan, extras)}\n`);
+  }
+
+  if (options.failUnder !== null && report.total < options.failUnder) {
+    process.stderr.write(`GEO score ${report.total} is below --fail-under ${options.failUnder}\n`);
+    return 3;
+  }
+  return 0;
+}
+
+async function commandFixPlan(positionals, options) {
+  if (positionals.length > 0) throw new Error(`Unexpected argument: ${positionals[0]}`);
+  const cwd = process.cwd();
+  const { payload, plan, paths } = await planFromReport(cwd, { reportPath: options.report, reportDir: options.dir });
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify(plan.json, null, 2)}\n`);
+    return 0;
+  }
+  const lines = [];
+  lines.push(`修复清单：${path.relative(cwd, paths.planPath)}（${plan.actions.length} 项）`);
+  lines.push(`目标：${payload.url ?? payload.score.startUrl} · ${payload.score.total} / 100 ${payload.score.grade}`);
+  if (payload.diff) {
+    lines.push(`对照上次 ${payload.diff.previous.scannedAt}：${payload.diff.total.before} → ${payload.diff.total.after}（${signed(payload.diff.total.delta)}）`);
+  }
+  if (plan.actions.length === 0) {
+    lines.push('所有检查项均已通过，没有需要修复的项。');
+  } else {
+    lines.push('');
+    plan.actions.slice(0, 8).forEach((action, index) => {
+      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}分] ${action.title} — ${action.evidence}`);
+      lines.push(`   → ${action.fix}`);
+    });
+    if (plan.actions.length > 8) lines.push(`… 其余 ${plan.actions.length - 8} 项见清单文件`);
+  }
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return 0;
+}
+
+async function commandHistory(positionals, options) {
+  if (positionals.length > 0) throw new Error(`Unexpected argument: ${positionals[0]}`);
+  const cwd = process.cwd();
+  const storeDir = resolveStoreDir(cwd, options.dir);
+  const entries = await listAudits(storeDir, options.limit);
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify(entries, null, 2)}\n`);
+    return 0;
+  }
+  if (entries.length === 0) {
+    process.stdout.write(`No saved audits in ${path.relative(cwd, storeDir)}/history\n`);
+    return 0;
+  }
+  const lines = [`最近 ${entries.length} 次扫描（${path.relative(cwd, storeDir)}/history）：`, ''];
+  for (const entry of entries) {
+    lines.push(`${entry.savedAt ?? '未知时间'}  ${String(entry.total).padStart(5, ' ')} ${entry.grade}  ${entry.url ?? ''}`);
+    lines.push(`  ${path.relative(cwd, entry.path)}`);
+  }
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return 0;
+}
+
+async function commandDiff(positionals, options) {
+  if (positionals.length !== 2) throw new Error('diff needs exactly two report paths');
+  const before = await loadPayload(positionals[0]);
+  const after = await loadPayload(positionals[1]);
+  const diff = diffReports(before.score, after.score);
+  if (options.json) {
+    process.stdout.write(`${JSON.stringify(diff, null, 2)}\n`);
+    return 0;
+  }
+  const lines = [];
+  lines.push(`${before.score.startUrl ?? '<before>'}  ${diff.total.before} → ${diff.total.after}（${signed(diff.total.delta)}）`);
+  lines.push('');
+  for (const dimension of diff.dimensions) {
+    if (dimension.delta === 0) continue;
+    lines.push(`${dimension.title}：${dimension.before} → ${dimension.after}（${signed(dimension.delta)}）`);
+  }
+  lines.push('');
+  lines.push(`已修复 ${diff.counts.fixed} 项${diff.fixed.length > 0 ? `：${diff.fixed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
+  lines.push(`回归 ${diff.counts.regressed} 项${diff.regressed.length > 0 ? `：${diff.regressed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
+  lines.push(`仍未通过 ${diff.counts.stillFailing} 项`);
+  process.stdout.write(`${lines.join('\n')}\n`);
+  return 0;
+}
+
+const COMMANDS = {
+  scan: commandScan,
+  'fix-plan': commandFixPlan,
+  history: commandHistory,
+  diff: commandDiff,
+};
+
+async function main(argv) {
+  let parsed;
+  try {
+    parsed = parseArgs(argv);
+  } catch (error) {
+    process.stderr.write(`dsh-geo: ${error.message}\n\n${HELP}\n`);
+    return 2;
+  }
+  if (parsed.options.help) {
+    process.stdout.write(`${HELP}\n`);
+    return 0;
+  }
+  if (parsed.options.version) {
+    process.stdout.write(`${version}\n`);
+    return 0;
+  }
+  const [name, ...positionals] = parsed.command;
+  if (!name) {
+    process.stderr.write(`dsh-geo: missing command\n\n${HELP}\n`);
+    return 2;
+  }
+  const handler = COMMANDS[name];
+  if (!handler) {
+    process.stderr.write(`dsh-geo: unknown command "${name}"\n\n${HELP}\n`);
+    return 2;
+  }
+  try {
+    validate(parsed.options, name);
+    return await handler(positionals, parsed.options);
+  } catch (error) {
+    const usageError = /Missing <url>|Unexpected argument|Scan-only options|diff needs exactly/.test(error.message);
+    process.stderr.write(`dsh-geo: ${error.message}\n`);
+    return usageError ? 2 : 1;
+  }
+}
+
+main(process.argv.slice(2))
+  .then((code) => { process.exitCode = code; })
+  .catch((error) => {
+    process.stderr.write(`dsh-geo: ${error.message}\n`);
+    process.exitCode = 1;
+  });

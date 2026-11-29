@@ -1,0 +1,23 @@
+# Northwind GEO Lab — robots.txt
+# AI 爬虫明确允许；只保护后台路径。
+
+User-agent: *
+Allow: /
+Disallow: /admin/
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: CCBot
+Allow: /
+
+Sitemap: {{ORIGIN}}/sitemap.xml

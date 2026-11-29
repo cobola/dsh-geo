@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>田野笔记：步行可达性测量的三次失败</title>
+  <meta name="description" content="记录步行可达性测量的三次失败：GPS 漂移、路口定义不一致与样本选择偏差，以及我们后来如何修改测量流程。">
+  <meta name="author" content="陈默">
+  <meta property="article:published_time" content="2026-01-08T09:00:00+08:00">
+  <meta property="article:modified_time" content="2026-02-10T09:00:00+08:00">
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/field-notes.html">田野笔记</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+    </nav>
+  </header>
+
+  <main>
+    <article>
+      <h1>步行可达性测量的三次失败</h1>
+      <p class="byline">作者：陈默，2026 年 2 月 10 日更新</p>
+
+      <p>步行可达性看起来是个简单指标：从路口走到站厅要多久。但我们在 3 个城市做了 120 次测量后，发现有三分之一的记录无法复现。这篇笔记记录三次典型失败，以及流程上做了哪些修改。</p>
+
+      <h2 id="gps">失败一：GPS 在高架下漂移</h2>
+      <p>第一次测量在高架桥下进行，GPS 轨迹出现了 40 米的偏移，导致直线距离比实际步行距离还长。我们后来改用“路口照片 + 步数计数”作为交叉验证，GPS 只用于记录时间戳。修改后同类站点的复现率从 62% 提升到 91%。如果必须在高架下测量，至少要用两台设备同时记录。</p>
+
+      <h2 id="crossing">失败二：路口定义不一致</h2>
+      <p>两名测量员对“最近路口”的理解不同，一个人选了有斑马线的路口，另一个人选了可以翻越护栏的捷径。结果同一个站点出现了 180 米和 240 米两个数值。我们后来把定义写进流程：路口必须有信号灯或斑马线，且不允许穿越隔离设施。定义统一后，差异降到 15 米以内。</p>
+
+      <h2 id="bias">失败三：样本选择偏差</h2>
+      <p>最初的样本全部来自我们住处 5 公里范围内，导致站点类型严重偏向换乘枢纽。意识到问题后，我们按站点类型分层抽样，每类至少 30 个，并记录抽样过程。这个改动让样本量增加了 2 倍，但也让结论第一次可以被外推。现在回看，前两次失败是技术问题，第三次才是方法问题。</p>
+
+      <h2 id="lessons">三条经验</h2>
+      <ol>
+        <li>任何指标都要有第二种独立取证方式。</li>
+        <li>把模糊定义写进流程文档，而不是留在测量员脑子里。</li>
+        <li>记录失败样本，它们比成功样本更有信息量。</li>
+      </ol>
+    </article>
+  </main>
+
+  <footer>
+    <p>© 2026 Atlas 田野笔记</p>
+  </footer>
+</body>
+</html>

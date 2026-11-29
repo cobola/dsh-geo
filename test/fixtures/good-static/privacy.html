@@ -1,0 +1,52 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>隐私政策 — Northwind GEO Lab</title>
+  <meta name="description" content="Northwind GEO Lab 的隐私政策：我们收集哪些站点扫描数据、保存多久、如何使用，以及你可以如何要求删除这些记录。">
+  <meta name="author" content="林知远">
+  <link rel="canonical" href="{{ORIGIN}}/privacy.html">
+  <meta property="og:title" content="隐私政策 — Northwind GEO Lab">
+  <meta property="og:description" content="扫描数据的收集、保存与删除方式。">
+  <meta property="og:image" content="{{ORIGIN}}/assets/og-cover.png">
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/blog/geo-guide.html">GEO 评分方法</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>隐私政策</h1>
+    <p>最后更新：2026 年 3 月 18 日</p>
+
+    <h2 id="scope">适用范围</h2>
+    <p>本政策说明 Northwind GEO Lab 在进行站点体检时如何处理数据。体检只读取公开可访问的页面、robots.txt、sitemap 与 llms.txt，不登录、不提交表单、不触碰任何需要身份凭证的资源。扫描请求带有明确的 User-Agent，并遵守目标站点的 robots.txt。</p>
+
+    <h2 id="data">我们收集什么</h2>
+    <p>扫描产物包括页面 URL、HTTP 状态码、响应头中的少量字段、原始 HTML 的解析结果，以及规则执行产生的证据文本。产物保存在你自己指定的本地目录中，默认不会上传到任何服务器。我们不会收集访客数据，也不会在你的站点上设置 Cookie 或执行统计脚本。</p>
+
+    <h2 id="retention">保存期限</h2>
+    <p>本地产物由你自行管理，我们不设远程副本。如果你通过邮件把 artifact 发给我们用于排查规则问题，我们会在问题关闭后 90 天内删除该文件及其派生的对比报告。涉及安全漏洞的报告会保留更久，直到修复版本发布并经过验证。</p>
+
+    <h2 id="rights">你的权利</h2>
+    <p>你可以随时要求我们删除通过邮件提交的扫描产物，也可以要求在后续规则研究中不使用你的站点作为案例。联系我们请发邮件到 <a href="mailto:hello@northwind.example">hello@northwind.example</a>，或通过 <a href="{{ORIGIN}}/contact.html">联系页面</a> 提供的电话与我们沟通。</p>
+
+    <h2 id="security">数据安全</h2>
+    <p>扫描产物以明文 JSON 保存在本机，默认不加密，因此请不要把包含内部测试站点地址的产物提交到公开仓库。如果你需要分享报告，建议先删除 <code>pages[].facts.text</code> 字段，只保留评分与证据。我们没有远程存储，也就没有“服务器被拖库”的风险，但本机文件仍然需要你自己做好备份与访问控制。</p>
+
+    <h2 id="changes">政策变更</h2>
+    <p>政策发生实质变更时，我们会更新本页顶部的日期，并在更新订阅中说明变更内容。继续使用体检服务即表示接受更新后的条款。如果你不同意变更，可以停止使用并删除本地留存的扫描产物。</p>
+  </main>
+
+  <footer>
+    <p>© 2026 Northwind GEO Lab</p>
+  </footer>
+</body>
+</html>

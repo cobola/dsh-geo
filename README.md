@@ -1,0 +1,185 @@
+# dsh-geo
+
+**让网站更容易被搜索系统发现、理解和引用。**
+
+> Apache-2.0 开源项目 · 当前版本 v0.2.0 · 本地目录安装 · 不上传站点内容
+
+`dsh-geo` 是一个面向网站维护者、内容团队、SEO/GEO 顾问和开发者的只读、可复现网站可见性体检工具。
+
+`dsh-geo` 是一个只读、可复现的网站 GEO/SEO 结构体检工具：它读取网站实际返回的 HTML、robots.txt、sitemap 和结构化数据，找出影响可见性的具体问题，生成可以直接执行的修复清单，并在修改后用同一套规则复查结果。
+
+它适合维护官网、内容站、文档站和数据产品的产品负责人、内容负责人、SEO/GEO 顾问与开发者。工具不承诺排名，也不猜测任何平台的黑盒算法；它只报告能够从网站和公开平台文档中验证的事实。
+
+## 现在能做什么
+
+| 入口 | 能力 |
+|---|---|
+| `geo_scan`（DSH 工具） | 抓取并评分一个站点，报告写入 `.dsh-geo/`，自动与上次扫描对比 |
+| `geo_fix_plan`（DSH 工具） | 把最近一次（或指定的）报告变成按影响力排序的修复清单 |
+| **设置 → GEO 体检**（面板） | 修改抓取页数、robots 策略、限速、超时、体积上限、报告目录、私有目标开关 |
+| CLI（`dsh-geo`） | `scan` / `fix-plan` / `history` / `diff`，支持 `--json` 与 `--fail-under`，可直接进 CI |
+
+报告固定在会话工作区的 `.dsh-geo/` 下；报告可能包含页面正文摘录，上传 CI artifact 前请先审阅内容：
+
+```
+.dsh-geo/
+  latest.json                最近一次完整产物（scan + score + diff）
+  history/<scannedAt>.json   每次扫描一份，保留最近 50 份
+  report.md                  给人看的体检摘要
+  fix-plan.md / fix-plan.json  最新修复清单（机器可读 + Markdown）
+```
+
+相同站点、配置、规则版本和参考时间（`--now` / 工具参数 `now`）→ 可复现的产物与分数，因此复扫结果可以归因到代码改动。
+
+## 安装（当前仅支持本地目录）
+
+当前版本尚未发布 npm，适合本地试用；请按本地目录安装。npm 发布后会补充标准包安装方式。
+
+```sh
+cd /path/to/dsh-geo
+npm install          # 安装唯一的运行时依赖 @deepseek-ai/schemastery
+```
+
+然后在 DSH 里二选一：
+
+- **Plugins → Add plugin**，选择这个目录；
+- 或用 `plugin_manager` 的 `install_bundle`，`target` 填该目录的绝对路径。
+
+安装后：
+
+1. 在**设置 → 网站可见性体检**里确认默认值（尤其“允许本机/私网目标”，默认关闭）；
+2. 新开一个会话，让 agent 跑一次 `geo_scan`；
+3. 首次安装显示成功但工具没出现时，重启 DSH（替换已安装的 JS 需要重启加载新模块）。
+
+## 最快上手：从扫描到复查
+
+直接说目标即可，例如：
+
+> 体检 https://journal123.com，先别改代码。
+
+agent 会调用 `geo_scan`，得到五维结构体检分、证据和优先级最高的修复项。工具只读扫描，不修改站点。接着：
+
+> 生成修复清单，然后按清单改代码。
+
+agent 调用 `geo_fix_plan` 写出 `.dsh-geo/fix-plan.md`；你或现有发布流程再改模板、响应头、robots 或 schema，最后调用一次 `geo_scan`：
+
+- 工具输出会带 `comparison`：总分变化、已修复项、回归项、仍未通过项；
+- `report.md` 与 `latest.json` 同步更新；
+- 回归项会被明确列出，避免“修好一处、弄坏另一处”。
+
+`geo_scan` 的关键参数：
+
+- `url`（必填）：入口页的绝对 http(s) URL；
+- `max_pages`：本次抓取上限（1–50）；不传用面板默认值；
+- `now`：ISO 时间，仅用于时效检查；**复扫时复用首次的值**可以隔离“代码改动”和“时间流逝”；
+- `allow_private`：扫描本机/私网目标，**必须先在面板开启 `permitPrivateTargets`**，否则直接拒绝；
+- `save`：默认 `true`；设为 `false` 只返回结果、不写 `.dsh-geo/`。
+
+## 设置面板
+
+**设置 → GEO 体检** 读取并写入插件 Config（volatile 字段，保存立即生效，不需要重启）：
+
+| 字段 | 默认 | 说明 |
+|---|---|---|
+| 抓取页数上限 | 6 | 1–50，只影响扫描深度 |
+| 遵守 robots.txt | 开 | 关闭仅适用于自有站点；每个请求、每个重定向跳转都检查 |
+| 同主机请求间隔 | 250 ms | 0–60000；robots 的 Crawl-delay 只会调大（上限 5 秒） |
+| 单请求超时 | 10000 ms | 单个请求的整体截止时间（含慢速正文） |
+| 单响应体积上限 | 1.5 MB | 超出截断并标记 `truncated` |
+| 报告目录 | `.dsh-geo` | 必须位于 `.dsh-geo/` 内，越界直接拒绝 |
+| 允许本机/私网目标 | 关 | 双重开关：开启后工具调用仍需 `allow_private` |
+
+## CLI
+
+```sh
+# 体检（不落盘）
+node bin/dsh-geo.js scan https://journal123.com
+
+# 体检并保存 + 与上次对比
+node bin/dsh-geo.js scan https://journal123.com --save --now 2026-06-15T00:00:00Z
+
+# 生成修复清单（读 .dsh-geo/latest.json）
+node bin/dsh-geo.js fix-plan
+
+# 历史与对比
+node bin/dsh-geo.js history
+node bin/dsh-geo.js diff .dsh-geo/history/<before>.json .dsh-geo/latest.json
+
+# CI：低于阈值时退出码 3
+node bin/dsh-geo.js scan https://journal123.com --save --fail-under 80
+```
+
+`scan --json` 输出 `{ scan, score }`（加了 `--save` 还会有 `saved` 与 `diff`），同一站点与 `--now` 下两次输出逐字节一致。
+
+完整参数：`node bin/dsh-geo.js --help`。CI 示例见 [docs/CI.md](docs/CI.md)。
+
+退出码：`0` 完成，`1` 运行错误，`2` 用法错误，`3` 低于 `--fail-under`。
+
+## 评分模型
+
+| 维度 | 权重 | 回答的问题 |
+|---|---|---|
+| 可发现性 | 25 | 爬虫能否找到、抓取并索引页面 |
+| 可解析性 | 20 | 不执行 JavaScript 时正文与结构是否仍可解析 |
+| 可引用性 | 25 | 内容是否具备被 LLM 直接摘录的条件 |
+| 实体与信任 | 15 | 站点身份是否可核实（HTTPS、组织实体、联系方式、安全头） |
+| 机器说明书 | 15 | llms.txt、结构化数据、OpenGraph、feed、Link 提示 |
+
+45 条可审计检查，维度内按权重归一化；`pass` 计 1、`warn` 计 0.5、`fail` 计 0、`skip` 移出分母。总分是五维加权平均。完整规则、阈值与修复建议见 **[docs/RULES.md](docs/RULES.md)**（由 `lib/rules.js` 生成）。
+
+平台边界与官方来源见 **[docs/GOOGLE.md](docs/GOOGLE.md)** 和 **[docs/PROFILES.md](docs/PROFILES.md)**。当前默认运行 Core + Google 检查；Bing、百度、OpenAI、Perplexity 目前只是有来源的 profile 规划，不可在当前版本启用，也不把未公开的引用排序公式当成规则。
+
+fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
+
+| fixture | 总分 | 等级 | 说明 |
+|---|---|---|---|
+| `good-static` | 100.0 | A+ | 五维全部通过，证明满分可达 |
+| `bad-spa` | 30.5 | F | 正文只在 JS 里，原始 HTML 仅 28 字 |
+| `bad-robots` | 77.4 | B | 内容可读；第三方 AI 爬虫封禁会提示 warn，但 Googlebot 可抓取 |
+
+## 安全边界
+
+- **SSRF 防护**：只允许公网 http(s)。拒绝回环、私网、链路本地、CGNAT、NAT64/6to4/Teredo、文档网段与云元数据地址；域名先解析再校验，连接钉在校验过的 IP 上，每个重定向跳转重新校验；请求直连（`agent:false`），环境代理不能替换这条连接。
+- **robots 默认生效**：`/llms.txt`、sitemap 与每一次重定向跳转都先检查；robots 5xx/不可访问按 RFC 9309 视为禁止抓取；空 200 视为全站允许。
+- **重定向范围**：拒绝跨站重定向，只接受同站点的 `http → https` 或裸域 → `www`，并先加载目标源 robots。
+- **限额**：默认 6 页、1.5 MB/响应、10 秒/请求（含整体截止）、同主机 250 ms（Crawl-delay 上限 5 秒）、HTML 解析深度 256 层。
+- **写入范围**：只写 `<workspace>/.dsh-geo/`；`reportDir` 越界直接报错。扫描引擎本身不写文件。
+- **私有目标双重确认**：面板开关 + 工具参数同时满足才允许回环/私网地址；云元数据地址（`169.254.169.254`、`100.100.100.200`、`fd00:ec2::254` 及其别名）即使开启私有目标也始终拒绝。
+- **白帽建议**：修复建议只涉及服务端渲染、结构化数据、robots/sitemap、内容结构等正当手段。
+
+## 已知边界
+
+- **只读原始 HTML**：不执行 JavaScript，这是与检索管线对齐的设计；它不测渲染后的 DOM、Core Web Vitals、搜索排名、流量或真实 AI 引用。
+- **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
+- **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@1`。
+- **面板只编辑默认值**：历史与 diff 目前通过 `.dsh-geo/` 文件、CLI 或 agent 查看，尚未做图表 UI。
+- **未发布 npm**：只支持本地目录安装。
+
+## 开发
+
+```sh
+npm test        # 运行完整测试套件，验证规则、工具、存储、面板、CLI 与安全边界
+npm run docs    # 规则改动后重新生成 docs/RULES.md
+```
+
+目录：
+
+```
+index.js            宿主半区：geo_scan / geo_fix_plan + Config
+client.js           浏览器半区：settings.section 面板
+lib/fetch.js        SSRF 防护 + 限额 HTTP 传输
+lib/robots.js       robots.txt 解析
+lib/html.js         无依赖 HTML 解析与事实抽取
+lib/scan.js         抓取流程
+lib/rules.js        45 条规则（唯一事实源）
+lib/score.js        评分聚合（纯函数）
+lib/report.js       报告/修复清单/diff 生成
+lib/audit.js        工具与 CLI 共用的高层动作
+lib/store.js        .dsh-geo/ 存储与路径约束
+bin/dsh-geo.js      CLI
+docs/RULES.md       规则手册（生成）
+docs/GOOGLE.md      Google 生成式 AI 指南对照
+docs/PROFILES.md    平台 profile 与官方来源边界
+docs/CI.md          CI 基线与阈值
+test/               fixture 与测试
+```

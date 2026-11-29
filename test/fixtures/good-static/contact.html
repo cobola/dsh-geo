@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>联系 Northwind GEO Lab — 合作、纠错与规则贡献</title>
+  <meta name="description" content="通过邮件或表单联系 Northwind GEO Lab：报告评分规则问题、申请一次站点体检、或加入开源规则表的贡献者名单。">
+  <meta name="author" content="林知远">
+  <link rel="canonical" href="{{ORIGIN}}/contact.html">
+  <meta property="og:title" content="联系 Northwind GEO Lab">
+  <meta property="og:description" content="报告规则问题、申请体检或贡献规则。">
+  <meta property="og:image" content="{{ORIGIN}}/assets/og-cover.png">
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/blog/geo-guide.html">GEO 评分方法</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>联系我们</h1>
+
+    <h2 id="email">邮件</h2>
+    <p>最直接的方式是发邮件到 <a href="mailto:hello@northwind.example">hello@northwind.example</a>。请在标题里写清来意：规则纠错、体检申请、合作或媒体。规则纠错请附上站点 URL 与复扫出的 artifact，我们会用同一份规则在你的站点上重跑并对比。</p>
+
+    <h2 id="phone">电话与地址</h2>
+    <p>工作日上午 10:00 到 18:00 可以拨打电话 <a href="tel:+861080001234">+86 10 8000 1234</a>。团队办公地址位于北京市朝阳区望京街道 9 号院 3 号楼 501，来访请提前一天预约，我们不接待未预约的拜访。邮寄材料请使用同一地址，并在收件人一栏填写“Northwind GEO Lab 研究组”。</p>
+
+    <h2 id="response">回复时间</h2>
+    <p>大多数邮件会在 2 个工作日内得到回复。涉及规则争议的邮件可能需要更长一些，因为我们要先在 fixture 上复现问题，确认是规则缺陷还是站点特例。如果两周内没有收到回复，请再发一次并在标题里加上“跟进”，这通常意味着上一封被误判成了垃圾邮件。</p>
+
+    <h2 id="scope">我们不做什么</h2>
+    <p>我们不承接“把分数刷到 90 以上”的委托，也不提供隐藏文本、cloaking 或批量伪造结构化数据的方案。如果体检结果显示站点存在结构性问题，我们会直接指出，而不是先给一份看起来漂亮的报告。对确实无法在短期内修复的项，我们会在报告里标注依赖条件，避免让团队误以为一次改版就能全部解决。</p>
+
+    <h2 id="contributing">贡献规则</h2>
+    <p>我们欢迎提交新的检查项。提交前请先阅读规则表的约定：每条规则必须有明确的通过条件、证据格式与修复建议，并且能在至少一个 fixture 上产生稳定结果。权重由维护者统一分配，提交者不需要自己决定权重，这样能避免不同规则之间的量纲漂移。</p>
+  </main>
+
+  <footer>
+    <p>© 2026 Northwind GEO Lab。<a href="{{ORIGIN}}/privacy.html">隐私政策</a></p>
+  </footer>
+</body>
+</html>

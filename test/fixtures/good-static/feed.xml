@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<rss version="2.0" xmlns:atom="http://www.w3.org/2005/Atom">
+  <channel>
+    <title>Northwind GEO Lab 更新</title>
+    <link>{{ORIGIN}}/</link>
+    <description>GEO 方法、规则变更与复扫报告。</description>
+    <language>zh-CN</language>
+    <item>
+      <title>GEO 评分方法：五维规则、证据与复扫验证</title>
+      <link>{{ORIGIN}}/blog/geo-guide.html</link>
+      <guid>{{ORIGIN}}/blog/geo-guide.html</guid>
+      <pubDate>Wed, 18 Mar 2026 01:00:00 GMT</pubDate>
+      <description>完整拆解五维评分规则与复扫流程。</description>
+    </item>
+  </channel>
+</rss>

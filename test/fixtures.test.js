@@ -1,0 +1,215 @@
+/**
+ * End-to-end fixture tests: scan -> score, pinned totals, determinism, and
+ * robots.txt behaviour. These are the regression anchor for "scores are
+ * reproducible": if a rule or a fixture changes, the pinned numbers move.
+ */
+
+import assert from 'node:assert/strict';
+import test from 'node:test';
+
+import { isSameSiteRedirect, scanSite } from '../lib/scan.js';
+import { scoreScan } from '../lib/score.js';
+import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
+
+const EXPECTED = {
+  'good-static': { total: 100, grade: 'A+', pages: 5 },
+  'bad-spa': { total: 30.5, grade: 'F', pages: 1 },
+  'bad-robots': { total: 77.4, grade: 'B', pages: 5 },
+};
+
+async function scanFixture(name, options = {}) {
+  const server = await startFixtureServer(name, options.server);
+  try {
+    const scan = await scanSite(server.url(options.startPath ?? '/'), { ...FIXTURE_SCAN_OPTIONS, ...options.scan });
+    const report = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
+    return { scan, report, requests: server.requests };
+  } finally {
+    await server.close();
+  }
+}
+
+test('fixture scores are pinned and reproducible', async () => {
+  for (const [name, expected] of Object.entries(EXPECTED)) {
+    const { scan, report } = await scanFixture(name);
+    assert.equal(report.total, expected.total, `${name} total`);
+    assert.equal(report.grade, expected.grade, `${name} grade`);
+    assert.equal(scan.pages.length, expected.pages, `${name} page count`);
+    assert.equal(report.findings.length, 45, `${name} finding count`);
+  }
+});
+
+test('good-static passes every rule and exposes the machine surfaces', async () => {
+  const { scan, report } = await scanFixture('good-static');
+  assert.equal(report.counts.pass, 45);
+  assert.equal(report.counts.fail, 0);
+  assert.equal(report.counts.warn, 0);
+  assert.ok(report.findings.every((finding) => finding.status === 'pass'));
+
+  assert.equal(scan.robots.found, true);
+  assert.equal(scan.robots.blocksEverything, false);
+  const allowedAgents = scan.robots.aiCrawlers.filter((entry) => entry.status === 'allow');
+  assert.ok(allowedAgents.length >= 5, 'AI crawlers explicitly allowed');
+  assert.equal(scan.sitemap.valid, true);
+  assert.equal(scan.sitemap.urlCount, 5);
+  assert.equal(scan.sitemap.declaredInRobots, true);
+  assert.deepEqual(scan.robots.googlebot, { allowed: true, imageAllowed: true });
+  assert.equal(scan.llms.valid, true);
+  assert.ok(scan.llms.sectionCount >= 2);
+  assert.ok(scan.llms.linkCount >= 3);
+
+  const primary = scan.pages.find((page) => page.depth === 0);
+  assert.ok(primary.facts.canonical.endsWith('/'));
+  assert.equal(primary.facts.lang, 'zh-CN');
+  assert.ok(primary.facts.jsonLdTypes.includes('Organization'));
+  assert.ok(scan.pages.every((page) => page.status === 200));
+});
+
+test('bad-spa is an unreadable shell for non-JS crawlers', async () => {
+  const { scan, report } = await scanFixture('bad-spa');
+  const primary = scan.pages[0];
+  assert.equal(primary.facts.jsShell, true);
+  assert.ok(primary.facts.textLength < 100);
+  assert.equal(primary.facts.headings.length, 0);
+  assert.equal(primary.facts.internalLinks.length, 0);
+  assert.equal(scan.robots.found, false);
+  assert.equal(scan.sitemap.found, false);
+  assert.equal(scan.llms.found, false);
+
+  const raw = report.findings.find((finding) => finding.id === 'parse.raw-content');
+  assert.equal(raw.status, 'fail');
+  const manifest = report.dimensions.find((dimension) => dimension.id === 'manifest');
+  assert.equal(manifest.score, 0);
+  assert.equal(manifest.scored, false);
+  assert.ok(report.total < 35);
+});
+
+test('bad-robots blocks AI agents while the page itself is readable', async () => {
+  const { scan, report } = await scanFixture('bad-robots');
+  assert.equal(scan.robots.found, true);
+  const named = scan.robots.aiCrawlers.filter((entry) => entry.status !== 'unmentioned');
+  assert.equal(named.length, 5);
+  assert.ok(named.every((entry) => entry.status === 'deny'));
+  assert.equal(scan.sitemap.found, false);
+  assert.equal(scan.llms.found, false);
+  assert.equal(scan.pages[0].facts.jsonLdTypes.length, 0);
+
+  const aiPolicy = report.findings.find((finding) => finding.id === 'disc.ai-crawler-policy');
+  assert.equal(aiPolicy.status, 'warn');
+  assert.equal(report.findings.find((finding) => finding.id === 'disc.googlebot-accessible').status, 'pass');
+  const raw = report.findings.find((finding) => finding.id === 'parse.raw-content');
+  assert.equal(raw.status, 'pass');
+  assert.ok(report.total < EXPECTED['good-static'].total);
+  assert.ok(report.total > EXPECTED['bad-spa'].total);
+});
+
+test('scanning the same fixture twice produces an identical artifact', async () => {
+  const server = await startFixtureServer('good-static');
+  try {
+    const options = { ...FIXTURE_SCAN_OPTIONS };
+    const first = await scanSite(server.url('/'), options);
+    const second = await scanSite(server.url('/'), options);
+    assert.deepEqual(second, first);
+  } finally {
+    await server.close();
+  }
+});
+
+test('robots.txt is obeyed before any page request, and can be bypassed explicitly', async () => {
+  const routes = {
+    '/robots.txt': { body: 'User-agent: *\nDisallow: /\n' },
+    '/': { body: '<!doctype html><html><head><title>Blocked</title></head><body><h1>hi</h1></body></html>' },
+  };
+
+  const blocked = await scanFixture('bad-spa', { server: { routes } });
+  assert.equal(blocked.scan.blockedByRobots, true);
+  assert.equal(blocked.scan.pages.length, 0);
+  assert.deepEqual(blocked.requests.map((request) => request.path), ['/robots.txt']);
+  assert.equal(blocked.report.blockedByRobots, true);
+  assert.equal(blocked.report.findings.find((finding) => finding.id === 'disc.indexable').status, 'fail');
+
+  const bypassed = await scanFixture('bad-spa', { server: { routes }, scan: { respectRobots: false } });
+  assert.equal(bypassed.scan.blockedByRobots, false);
+  assert.equal(bypassed.scan.pages.length, 1);
+  assert.ok(bypassed.requests.some((request) => request.path === '/'));
+});
+
+test('a 5xx robots.txt is treated as a full disallow (RFC 9309)', async () => {
+  const routes = { '/robots.txt': { status: 503, body: 'maintenance' } };
+  const { scan, requests } = await scanFixture('good-static', { server: { routes } });
+  assert.equal(scan.blockedByRobots, true);
+  assert.equal(scan.blockedReason, 'robots-unreachable');
+  assert.equal(scan.pages.length, 0);
+  assert.deepEqual(requests.map((request) => request.path), ['/robots.txt']);
+});
+
+test('robots.txt also gates /llms.txt', async () => {
+  const routes = { '/robots.txt': { body: 'User-agent: *\nDisallow: /llms.txt\n' } };
+  const { scan, report, requests } = await scanFixture('good-static', { server: { routes } });
+  assert.equal(scan.llms.found, false);
+  assert.equal(scan.llms.blockedByRobots, true);
+  assert.ok(!requests.some((request) => request.path === '/llms.txt'));
+  assert.equal(
+    report.findings.find((finding) => finding.id === 'manifest.llms-txt').status,
+    'skip',
+  );
+});
+
+test('cross-site redirects are refused instead of widening the crawl scope', async () => {
+  const routes = {
+    '/': { status: 302, headers: { location: '{{LOCALHOST_ORIGIN}}/about.html' }, body: '' },
+  };
+  const { scan, requests } = await scanFixture('bad-spa', { server: { routes } });
+  assert.equal(scan.pages.length, 0);
+  assert.ok(scan.errors.some((error) => error.code === 'FETCH_CROSS_SITE_REDIRECT'), JSON.stringify(scan.errors));
+  assert.ok(!requests.some((request) => request.path === '/about.html'));
+  assert.ok(scan.origin.startsWith('https://127.0.0.1:'), scan.origin);
+});
+
+test('robots.txt is checked on every redirect hop before the request', async () => {
+  const routes = {
+    '/robots.txt': { body: 'User-agent: *\nDisallow: /secret\n' },
+    '/start': { status: 302, headers: { location: '/secret' }, body: '' },
+    '/secret': { body: '<!doctype html><html><body><h1>secret</h1></body></html>' },
+  };
+  const { scan, requests } = await scanFixture('bad-spa', { server: { routes }, startPath: '/start' });
+  assert.equal(scan.pages.length, 0);
+  assert.ok(scan.errors.some((error) => error.code === 'FETCH_BLOCKED_ROBOTS'), JSON.stringify(scan.errors));
+  assert.ok(!requests.some((request) => request.path === '/secret'));
+});
+
+test('same-site redirect policy allows https/www upgrades and refuses everything else', () => {
+  assert.equal(isSameSiteRedirect('https://example.com', 'https://www.example.com'), true);
+  assert.equal(isSameSiteRedirect('http://example.com', 'https://example.com'), true);
+  assert.equal(isSameSiteRedirect('https://example.com', 'https://example.com'), true);
+  assert.equal(isSameSiteRedirect('https://example.com', 'https://example.org'), false);
+  assert.equal(isSameSiteRedirect('https://example.com', 'https://cdn.example.com'), false);
+  assert.equal(isSameSiteRedirect('https://example.com', 'http://example.com'), false);
+  assert.equal(isSameSiteRedirect('https://example.com:8443', 'https://example.com'), false);
+  assert.equal(isSameSiteRedirect('http://example.com:80', 'https://example.com:443'), true);
+});
+
+test('a non-HTML entry page yields clean findings, not rule exceptions', async () => {
+  const routes = { '/': { body: 'plain text only', type: 'text/plain; charset=utf-8' } };
+  const { scan, report } = await scanFixture('bad-spa', { server: { routes } });
+  assert.equal(scan.pages[0].facts, null);
+  assert.ok(!report.findings.some((finding) => /规则执行异常/.test(finding.evidence)), JSON.stringify(
+    report.findings.filter((finding) => /规则执行异常/.test(finding.evidence)),
+  ));
+  assert.ok(report.total < 15);
+});
+
+test('an empty 200 robots.txt is valid and means allow-all', async () => {
+  const routes = { '/robots.txt': { body: '', type: 'text/plain; charset=utf-8' } };
+  const { scan, report } = await scanFixture('bad-spa', { server: { routes } });
+  assert.equal(scan.robots.found, true);
+  assert.equal(scan.robots.status, 200);
+  assert.equal(scan.pages.length, 1);
+  assert.equal(report.findings.find((finding) => finding.id === 'disc.robots-present').status, 'pass');
+});
+
+test('maxPages bounds the crawl and sitemap fills the remaining slots', async () => {
+  const { scan } = await scanFixture('good-static', { scan: { maxPages: 2 } });
+  assert.equal(scan.pages.length, 2);
+  assert.equal(scan.pages[0].depth, 0);
+  assert.ok(scan.stats.requested <= 6, `bounded requests, got ${scan.stats.requested}`);
+});
