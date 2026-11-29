@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.5.0 - 2026-11-29
+
+### Features
+
+- Add the Baidu Search platform profile: Baiduspider and Baiduspider-render
+  reachability, robots.txt encoding, XML sitemap presence and root placement,
+  crawl stability, server-rendered body content, TDK completeness and mobile
+  viewport. Baidu has not published how 文心一言 or 百度 AI 搜索 choose cited
+  pages, so the profile states that limitation and never claims to model it.
+- Platform profiles now carry their `limitation` text into the report payload.
+
+
 ## 0.4.0 - 2026-11-29
 
 ### Changed

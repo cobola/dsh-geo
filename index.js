@@ -277,6 +277,7 @@ export function scanPresentation(value) {
     platforms: (value.platforms ?? []).map((platform) => ({
       title: platform.title,
       total: platform.total,
+      ...(platform.limitation ? { limitation: platform.limitation } : {}),
     })),
     actions: (value.topActions ?? []).slice(0, 3).map((action) => ({
       ruleId: action.ruleId,

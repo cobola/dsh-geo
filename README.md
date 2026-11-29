@@ -164,7 +164,7 @@ CLI 也随 npm 包提供：`npx @cobola/dsh-geo --help`；完整参数见 `dsh-g
 |---|---|---|
 | Google | 已实现（作为 Core 的规范边界） | Googlebot、Search 技术要求、Google 明确不需要的 GEO 手段 |
 | Bing / Copilot | 已实现 | Bingbot / BingPreview 可达性、页面级 bingbot 指令、sitemap、站长验证、`data-nosnippet` |
-| 百度 | 规划中 | Baiduspider、资源平台、sitemap 与提交；百度 AI 引用标准未公开 |
+| 百度 | 已实现 | Baiduspider 与 Baiduspider-render 可达性、robots 编码、sitemap 与根目录位置、抓取稳定性、正文直出、TDK、移动端视口；百度 AI 引用标准未公开 |
 | OpenAI / Perplexity | 规划中 | crawler 与 robots 控制检查 |
 
 平台分在报告、CLI 与看板中单独显示，**从不计入 Core 总分**，也不代表任何平台的排名或引用结果。规则与官方来源见 [docs/PROFILES.md](docs/PROFILES.md)，Google 边界见 [docs/GOOGLE.md](docs/GOOGLE.md)。
