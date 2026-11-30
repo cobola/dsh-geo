@@ -11,7 +11,7 @@ import { readFile } from 'node:fs/promises';
 import test from 'node:test';
 
 import { analyzeHtml } from '../lib/html.js';
-import { DIMENSIONS, RULES, parseDateValue } from '../lib/rules.js';
+import { DIMENSIONS, RULES, evaluateRules, parseDateValue } from '../lib/rules.js';
 import { scoreScan } from '../lib/score.js';
 import { scanSite } from '../lib/scan.js';
 import { renderRulesDoc } from '../scripts/gen-docs.mjs';
@@ -274,4 +274,33 @@ test('a page with no meaningful semantic container falls back to the body', () =
   const html = `<html><body><div><h1>Title</h1><p>${'内容。'.repeat(150)}</p></div></body></html>`;
   const facts = analyzeHtml(html, 'https://example.test/');
   assert.ok(facts.contentLength >= facts.textLength * 0.9);
+});
+
+test('a labelled privacy link that goes nowhere is reported as a dead link', () => {
+  const page = (href, text) => ({
+    url: 'https://site.test/', path: '/', depth: 0, status: 200,
+    facts: {
+      ...analyzeHtml(
+        `<html><body><h1>T</h1><p>${'正文。'.repeat(120)}</p><a href="${href}">${text}</a></body></html>`,
+        'https://site.test/',
+      ),
+    },
+  });
+  const scan = {
+    startUrl: 'https://site.test/', origin: 'https://site.test/', scannedAt: '2026-11-30T00:00:00.000Z',
+    stats: { pages: 1, requested: 2 },
+    robots: { found: false, unreachable: false, sitemaps: [] },
+    sitemap: { found: false, valid: false },
+  };
+
+  const dead = evaluateRules({ scan, primary: page('#', 'Privacy Policy'), pages: [page('#', 'Privacy Policy')], factsPages: [page('#', 'Privacy Policy')], now: new Date(), nowMs: Date.now() });
+  assert.equal(dead.find((f) => f.id === 'trust.privacy').status, 'fail');
+  assert.match(dead.find((f) => f.id === 'trust.privacy').evidence, /死链接/);
+
+  const real = evaluateRules({ scan, primary: page('/privacy', 'Privacy Policy'), pages: [page('/privacy', 'Privacy Policy')], factsPages: [page('/privacy', 'Privacy Policy')], now: new Date(), nowMs: Date.now() });
+  assert.equal(real.find((f) => f.id === 'trust.privacy').status, 'pass');
+
+  const missing = evaluateRules({ scan, primary: page('/about', 'About'), pages: [page('/about', 'About')], factsPages: [page('/about', 'About')], now: new Date(), nowMs: Date.now() });
+  assert.equal(missing.find((f) => f.id === 'trust.privacy').status, 'fail');
+  assert.match(missing.find((f) => f.id === 'trust.privacy').evidence, /没有隐私政策链接/);
 });

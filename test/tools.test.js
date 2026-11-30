@@ -5,7 +5,7 @@ import path from 'node:path';
 import test from 'node:test';
 
 import { Config, apply } from '../index.js';
-import { startFixtureServer } from './fixtures/server.js';
+import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
 
 const NOW = '2026-06-15T00:00:00.000Z';
 
@@ -312,4 +312,64 @@ test('tool descriptions match both languages and tell the model to follow the us
   // The stale counts and old settings name must not come back.
   assert.doesNotMatch(scan.description, /45 auditable|45 checks/);
   assert.doesNotMatch(scan.description, /Website visibility audit/);
+});
+
+test('AI crawler policy is judged by purpose, not by a single "blocks AI" label', async () => {
+  // Blocking only training crawlers must not read as a visibility defect.
+  const server = await startFixtureServer('bad-spa', {
+    routes: {
+      '/robots.txt': {
+        body: [
+          'User-agent: GPTBot', 'Disallow: /', '',
+          'User-agent: ClaudeBot', 'Disallow: /', '',
+          'User-agent: Google-Extended', 'Disallow: /', '',
+          'User-agent: OAI-SearchBot', 'Allow: /', '',
+          'User-agent: PerplexityBot', 'Allow: /', '',
+          'User-agent: *', 'Allow: /', '',
+        ].join('\n'),
+      },
+    },
+  });
+  const cwd = await tempWorkspace();
+  register.cwd = cwd;
+  const tools = register();
+  try {
+    const scan = await import('../lib/scan.js');
+    const score = await import('../lib/score.js');
+    const artifact = await scan.scanSite(server.url('/'), { ...FIXTURE_SCAN_OPTIONS, now: new Date(NOW) });
+    const report = score.scoreScan(artifact, { now: new Date(NOW) });
+    const finding = report.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
+    assert.equal(finding.status, 'pass', 'training-only block keeps search visibility');
+    assert.match(finding.evidence, /训练爬虫/);
+    assert.match(finding.evidence, /搜索爬虫/);
+
+    // Blocking every search crawler is the case that removes AI visibility.
+    // Blocking only some yields `warn`, which the first half already covers.
+    const blocked = await startFixtureServer('bad-spa', {
+      routes: {
+        '/robots.txt': {
+          // Every search crawler blocked: this is what removes AI visibility.
+          body: [
+            'User-agent: OAI-SearchBot', 'Disallow: /', '',
+            'User-agent: Chatgpt-User', 'Disallow: /', '',
+            'User-agent: PerplexityBot', 'Disallow: /', '',
+            'User-agent: Perplexity-User', 'Disallow: /', '',
+            'User-agent: *', 'Allow: /', '',
+          ].join('\n'),
+        },
+      },
+    });
+    try {
+      const artifact2 = await scan.scanSite(blocked.url('/'), { ...FIXTURE_SCAN_OPTIONS, now: new Date(NOW) });
+      const report2 = score.scoreScan(artifact2, { now: new Date(NOW) });
+      const finding2 = report2.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
+      assert.equal(finding2.status, 'fail');
+      assert.match(finding2.evidence, /所有 AI 搜索爬虫均被阻止/);
+    } finally {
+      await blocked.close();
+    }
+  } finally {
+    await server.close();
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
 });
