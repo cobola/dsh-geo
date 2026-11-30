@@ -244,3 +244,45 @@ test('generate-faq exits 4 when the site has no answerable question', async () =
     assert.match(faq.result.content[0].text, /No question-shaped heading/);
   }).finally(async () => { await server.close(); });
 });
+
+test('the model-facing summary explains exclusions and default-allow instead of implying a zero', async () => {
+  const server = await startFixtureServer('bad-spa');
+  try {
+    const { scanSite } = await import('../lib/scan.js');
+    const { scoreScan } = await import('../lib/score.js');
+    const { summariseScanForModel } = await import('../lib/mcp-summary.js');
+    const scan = await scanSite(server.url('/'), FIXTURE_SCAN_OPTIONS);
+    const report = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
+    const text = summariseScanForModel(scan, report);
+
+    // A dimension with nothing applicable must not read as a measured zero.
+    assert.match(text, /机器说明书: not evaluated/);
+    assert.match(text, /excluded from the total/);
+    // No robots.txt means platform checks pass by default; say so.
+    assert.match(text, /no robots\.txt was found, so most crawler checks pass by default/);
+    // The repair list names the effort so the model does not have to estimate it.
+    assert.match(text, /改几行|改模板或内容|动架构/);
+  } finally {
+    await server.close();
+  }
+});
+
+test('summarizeReport keeps scored, ruleCount and effort for the caller', async () => {
+  const server = await startFixtureServer('bad-spa');
+  try {
+    const { scanSite } = await import('../lib/scan.js');
+    const { scoreScan } = await import('../lib/score.js');
+    const { summarizeReport } = await import('../lib/report.js');
+    const scan = await scanSite(server.url('/'), FIXTURE_SCAN_OPTIONS);
+    const summary = summarizeReport(scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now }));
+
+    const manifest = summary.dimensions.find((dimension) => dimension.id === 'manifest');
+    assert.equal(manifest.scored, false, 'the untouched dimension is marked as unscored');
+    assert.ok(manifest.ruleCount > 0, 'its rule count is reported');
+
+    assert.ok(summary.pillars.every((pillar) => typeof pillar.ruleCount === 'number'));
+    assert.ok(summary.topActions.every((action) => action.effort && action.effortLabel && action.rootCause));
+  } finally {
+    await server.close();
+  }
+});
