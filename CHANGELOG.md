@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased — M2「看完分数知道先改什么、改完能证明改对了」
+## 0.15.0 — M2「看完分数知道先改什么、改完能证明改对了」
 
 ### Added
 
@@ -13,10 +13,31 @@
 - `docs/WORKFLOW.md`: a complete「change → rescan → verify」walkthrough, including
   the pitfalls that make two runs incomparable.
 
+### Fixed
+
+- AI crawler policy is judged by what each crawler is for. A robots.txt that
+  blocks training crawlers while leaving search crawlers reachable is a normal
+  content decision, not a visibility defect; blocking search crawlers is what
+  actually removes a site from AI answers. Found on a real site whose rules
+  blocked seven training crawlers and left four search crawlers open, which the
+  previous rule scored as a mistake.
+- A footer link labelled "Privacy Policy" that points at `#` or at the home page
+  is reported as a dead link, instead of "no privacy policy link" — the site does
+  claim a policy exists.
+- Entry-page counts say so (`入口页 0/64`), so they are no longer read as
+  site-wide totals.
+- `summarizeReport` keeps `scored`, `ruleCount` and `effort`, and the model-facing
+  text prints "not evaluated (excluded from the total)" instead of a `0` that
+  looks like a measured failure.
+- A missing `robots.txt` now carries a note that high platform scores mean
+  nothing was blocked, not that the site is optimised.
+
 ### Notes
 
 - The repair list is now ordered cheap-first within a group. Scores, findings and
   grading are unchanged, and `--now` still makes runs byte-comparable.
+- The score report and the fix plan share one ordering (`rules.js`
+  `orderActions`), so the plan can no longer contradict the summary beside it.
 
 
 ## 0.14.0 — M1「陌生人装上，问一句，拿到可信的答案」
