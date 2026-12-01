@@ -199,3 +199,39 @@ test('the packaged action and examples are structurally complete', async () => {
     assert.match(example, /uses: cobola\/dsh-geo@/);
   }
 });
+
+test('a baseline from another rubric version is not used as a score comparison', async () => {
+  const cwd = await workspace();
+  const server = await startFixtureServer('bad-robots', { protocol: 'http' });
+  try {
+    // An old baseline: same site, but scored by a different rule catalog. Using
+    // it would report the ruler change as a site regression.
+    const stale = {
+      url: server.url('/'),
+      score: {
+        total: 90,
+        startUrl: server.url('/'),
+        rubricVersion: 'geo-rubric@1',
+        version: 'score@1',
+        findings: [],
+        dimensions: [],
+      },
+    };
+    await fs.writeFile(path.join(cwd, 'geo-baseline.json'), `${JSON.stringify(stale)}\n`);
+
+    const result = await runCi({
+      cwd,
+      url: server.url('/'),
+      scanOptions: { ...FIXTURE_SCAN_OPTIONS },
+      baseline: 'geo-baseline.json',
+      baselineOut: 'geo-baseline.json',
+    });
+    assert.equal(result.baselineStatus, 'different-rubric');
+    assert.equal(result.diff, null, 'no score comparison across rubric versions');
+    assert.match(result.summary, /different rubric or scoring version/);
+    assert.equal(result.exitCode, 0, 'a skipped comparison is reported, not passed off as a regression');
+  } finally {
+    await server.close();
+    await fs.rm(cwd, { recursive: true, force: true });
+  }
+});

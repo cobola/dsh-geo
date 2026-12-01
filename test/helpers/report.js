@@ -34,6 +34,8 @@ export function makeReport(overrides = {}) {
     const earned = own.reduce((sum, finding) => sum + finding.weight * (finding.status === 'pass' ? 1 : finding.status === 'warn' ? 0.5 : 0), 0);
     return {
       ...dimension,
+      // The scored weight behind the percentage; `actionImpact` divides by it.
+      applicableWeight: applicable,
       score: applicable > 0 ? Math.round((earned / applicable) * 1000) / 10 : 0,
       counts: {
         pass: own.filter((finding) => finding.status === 'pass').length,

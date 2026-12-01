@@ -16,6 +16,7 @@ import { scoreScan } from '../lib/score.js';
 import { scanSite } from '../lib/scan.js';
 import { renderRulesDoc } from '../scripts/gen-docs.mjs';
 import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
+import { assertActionOrder } from './helpers/order.js';
 
 const round1 = (value) => Math.round(value * 10) / 10;
 const FACTOR = { pass: 1, warn: 0.5, fail: 0, skip: 0 };
@@ -77,41 +78,21 @@ test('scoring is a pure function of artifact, rubric and reference time', async 
     const second = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
     assert.deepEqual(second, first);
 
-    // Findings come in rubric order, and recovery actions in impact order.
     // Findings follow rubric order; the catalog itself is the authority.
     assert.deepEqual(
       [...first.findings.map((finding) => finding.id)].sort(),
       [...RULES.map((rule) => rule.id)].sort(),
     );
-    // Actions are ordered by root-cause yield, then effort, then impact. Each
-    // action carries the advisory fields, and the ordering is stable.
+    // Actions follow the measured impact, largest first, with cost and root
+    // cause breaking ties only. Each action carries the advisory fields.
     assert.ok(first.actions.length <= 10);
     assert.ok(first.actions.every((action) => action.fix.length > 10));
+    assert.ok(first.actions.every((action) => typeof action.impact === 'number' && action.impact > 0));
     for (const action of first.actions) {
       assert.ok(['trivial', 'moderate', 'architectural'].includes(action.effort), `${action.ruleId} effort`);
       assert.equal(typeof action.rootCause, 'string', `${action.ruleId} rootCause`);
     }
-    const stats = new Map();
-    for (const action of first.actions) {
-      const entry = stats.get(action.rootCause) ?? { count: 0, hardest: 0 };
-      entry.count += 1;
-      entry.hardest = Math.max(entry.hardest, { trivial: 0, moderate: 1, architectural: 2 }[action.effort]);
-      stats.set(action.rootCause, entry);
-    }
-    const yieldOf = (cause) => stats.get(cause).count / (stats.get(cause).hardest + 1);
-    for (let index = 1; index < first.actions.length; index += 1) {
-      const previous = first.actions[index - 1];
-      const current = first.actions[index];
-      const previousYield = yieldOf(previous.rootCause);
-      const currentYield = yieldOf(current.rootCause);
-      const rank = { trivial: 0, moderate: 1, architectural: 2 };
-      assert.ok(
-        previousYield > currentYield
-        || (previousYield === currentYield && rank[previous.effort] < rank[current.effort])
-        || (previousYield === currentYield && rank[previous.effort] === rank[current.effort] && previous.impact >= current.impact),
-        `ordering broken at ${index}: ${previous.ruleId} before ${current.ruleId}`,
-      );
-    }
+    assertActionOrder(first.actions);
   } finally {
     await server.close();
   }

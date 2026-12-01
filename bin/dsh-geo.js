@@ -15,7 +15,7 @@ import path from 'node:path';
 
 import { auditSite, persistAudit, planFromReport } from '../lib/audit.js';
 import { runCi } from '../lib/ci.js';
-import { diffReports } from '../lib/report.js';
+import { describeEngineMismatch, diffReports } from '../lib/report.js';
 import { listAudits, readTrend, resolveStoreDir } from '../lib/store.js';
 
 const require = createRequire(import.meta.url);
@@ -209,6 +209,7 @@ function renderScan(report, scan, extras = {}) {
   lines.push(`GEO 体检  ${report.startUrl}`);
   lines.push(`总分 ${report.total} / 100  ${bar(report.total)}  ${report.grade}（${report.gradeLabel}）`);
   lines.push(`${scan.stats.pages} 个页面 · ${report.findings.length} 项检查 · 通过 ${report.counts.pass} / 部分 ${report.counts.warn} / 失败 ${report.counts.fail} / 不适用 ${report.counts.skip}`);
+  lines.push(`规则 ${report.rubricVersion} · 排序 ${report.sortVersion ?? '未知'}`);
   lines.push('');
   for (const dimension of report.dimensions) {
     lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  权重 ${dimension.weight}`);
@@ -226,15 +227,19 @@ function renderScan(report, scan, extras = {}) {
   }
   if (extras.diff) {
     lines.push('');
+    const engineNotes = describeEngineMismatch(extras.diff);
+    for (const note of engineNotes) lines.push(`注意：${note}`);
+    if (engineNotes.length > 0) lines.push('');
     lines.push(`对照上次 ${extras.diff.previous.scannedAt}：${extras.diff.total.before} → ${extras.diff.total.after}（${signed(extras.diff.total.delta)}）`);
     if (extras.diff.fixed.length > 0) lines.push(`已修复：${extras.diff.fixed.map((entry) => entry.ruleId).join(', ')}`);
     if (extras.diff.regressed.length > 0) lines.push(`出现回归：${extras.diff.regressed.map((entry) => entry.ruleId).join(', ')}`);
   }
   if (report.actions.length > 0) {
     lines.push('');
-    lines.push('优先修复（按影响力排序）：');
+    lines.push('优先修复（按「改完总分大约涨几分」从大到小；相同时先改成本低的）：');
     report.actions.forEach((action, index) => {
-      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}分] ${action.title} — ${action.evidence}`);
+      const cost = action.effortLabel ? `，${action.effortLabel}` : '';
+      lines.push(`${index + 1}. [${action.dimensionTitle} 权重${action.weight}，改完约 +${action.impact} 分${cost}] ${action.title} — ${action.evidence}`);
       lines.push(`   → ${action.fix}`);
     });
   }
@@ -375,6 +380,8 @@ async function commandDiff(positionals, options) {
   }
   const lines = [];
   lines.push(`${before.score.startUrl ?? '<before>'}  ${diff.total.before} → ${diff.total.after}（${signed(diff.total.delta)}）`);
+  const engineNotes = describeEngineMismatch(diff);
+  for (const note of engineNotes) lines.push(`注意：${note}`);
   lines.push('');
   for (const dimension of diff.dimensions) {
     if (dimension.delta === 0) continue;

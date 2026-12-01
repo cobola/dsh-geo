@@ -100,6 +100,11 @@ test('geo_scan audits, persists inside .dsh-geo and returns a bounded summary', 
     assert.equal(render[0].type, 'text');
     assert.match(render[0].text, /GEO score: 73\/100/);
     assert.match(render[0].text, /\.dsh-geo\/latest\.json/);
+    // The reader must be able to tell a site change from a tool change: the
+    // ruler is printed, and every fix carries the gap it closes.
+    assert.match(render[0].text, /rubric geo-rubric@\d+ · ordering sort@\d+/);
+    assert.match(render[0].text, /Top priorities \(largest score gain first/);
+    assert.match(render[0].text, /\+\d+(\.\d+)? pts/);
 
     const second = await tools.get('geo_scan').execute(
       { url: server.url('/'), now: NOW, allow_private: true },
@@ -194,6 +199,8 @@ test('geo_fix_plan requires a saved audit and writes markdown plus JSON', async 
     await assert.rejects(plan.execute({ report_path: '../outside.json' }, execContext()), /inside the workspace/);
     const render = plan.output.render({}, result);
     assert.match(render[0].text, /GEO fix plan/);
+    assert.match(render[0].text, /ordering sort@\d+/);
+    assert.match(render[0].text, /\+\d+(\.\d+)? pts/);
   } finally {
     await fs.rm(cwd, { recursive: true, force: true });
   }

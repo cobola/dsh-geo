@@ -16,7 +16,7 @@ import z from '@deepseek-ai/schemastery';
 
 import { auditSite, persistAudit, planFromReport } from './lib/audit.js';
 import { inferSiteUrl } from './lib/site.js';
-import { summarizeReport } from './lib/report.js';
+import { describeEngineMismatch, summarizeReport } from './lib/report.js';
 import { resolveStoreDir } from './lib/store.js';
 
 export const name = 'dsh-geo';
@@ -182,6 +182,8 @@ const scanOutputSchema = {
     pillars: { type: 'array', items: { type: 'object', additionalProperties: true } },
     platforms: { type: 'array', items: { type: 'object', additionalProperties: true } },
     blockedByRobots: { type: 'boolean' },
+    rubricVersion: { type: 'string', description: 'Version of the rule catalog that produced the score.' },
+    sortVersion: { type: 'string', description: 'Version of the repair-list ordering. It moves the list only, never a score.' },
     siteSource: { type: 'string', description: 'Where the audited URL came from when it was not passed explicitly.' },
     comparison: { type: 'object', additionalProperties: true },
     paths: { type: 'object', additionalProperties: true },
@@ -197,6 +199,8 @@ const planOutputSchema = {
     total: { type: 'number' },
     grade: { type: 'string' },
     actionCount: { type: 'integer' },
+    rubricVersion: { type: 'string' },
+    sortVersion: { type: 'string' },
     topActions: { type: 'array', items: { type: 'object', additionalProperties: true } },
     comparison: { type: 'object', additionalProperties: true },
     planPath: { type: 'string' },
@@ -208,6 +212,9 @@ function scanRender(args, value) {
   const lines = [];
   lines.push(`GEO score: ${value.total}/100 (${value.grade} ${value.gradeLabel}) — ${value.url}`);
   lines.push(`${value.pages} page(s), ${value.counts.pass} pass / ${value.counts.warn} partial / ${value.counts.fail} fail / ${value.counts.skip} n/a`);
+  // Which ruler produced these numbers. Two scans of an unchanged site can
+  // differ only when the ruler changed, so it is printed, not assumed.
+  lines.push(`rubric ${value.rubricVersion ?? 'unknown'} · ordering ${value.sortVersion ?? 'unknown'}`);
   lines.push('');
   for (const dimension of value.dimensions) {
     lines.push(`- ${dimension.title}: ${dimension.score} (weight ${dimension.weight})`);
@@ -227,16 +234,19 @@ function scanRender(args, value) {
   }
   if (value.topActions.length > 0) {
     lines.push('');
-    lines.push('Top priorities:');
+    lines.push('Top priorities (largest score gain first; equal gains go to the cheaper fix):');
     value.topActions.forEach((action, index) => {
-      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}] ${action.title} — ${action.evidence}`);
+      const cost = action.effortLabel ? `, ${action.effortLabel}` : '';
+      const impact = action.impact == null ? '' : `+${action.impact} pts${cost}`;
+      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}, ${impact}] ${action.title} — ${action.evidence}`);
       lines.push(`   fix: ${action.fix}`);
     });
   }
   if (value.comparison && typeof value.comparison.totalDelta === 'number') {
     lines.push('');
-    lines.push(`Compared with ${value.comparison.previousScannedAt}: ${value.comparison.before} → ${value.comparison.after} (${value.comparison.totalDelta >= 0 ? '+' : ''}${value.comparison.totalDelta})`);
+    lines.push(`Compared with ${value.comparison.previousScannedAt} (rubric ${value.comparison.previousRubricVersion ?? 'unknown'}): ${value.comparison.before} → ${value.comparison.after} (${value.comparison.totalDelta >= 0 ? '+' : ''}${value.comparison.totalDelta})`);
   }
+  for (const note of value.comparison?.notes ?? []) lines.push(`! ${note}`);
   if (value.paths.latest) {
     lines.push('');
     lines.push(`Saved: ${value.paths.latest} (history ${value.paths.history}, summary ${value.paths.report})`);
@@ -248,15 +258,19 @@ function scanRender(args, value) {
 function planRender(args, value) {
   const lines = [];
   lines.push(`GEO fix plan: ${value.url} — ${value.total}/100 (${value.grade}), ${value.actionCount} action(s)`);
+  lines.push(`rubric ${value.rubricVersion ?? 'unknown'} · ordering ${value.sortVersion ?? 'unknown'}`);
   lines.push(`Markdown: ${value.planPath}`);
   lines.push(`JSON: ${value.jsonPath}`);
   if (value.topActions.length > 0) {
     lines.push('');
+    lines.push('Ordered by score gain first; equal gains go to the cheaper fix.');
     value.topActions.forEach((action, index) => {
-      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}] ${action.title} — ${action.evidence}`);
+      const cost = action.effortLabel ? `, ${action.effortLabel}` : '';
+      lines.push(`${index + 1}. [${action.dimensionTitle} weight ${action.weight}, +${action.impact} pts${cost}] ${action.title} — ${action.evidence}`);
       lines.push(`   fix: ${action.fix}`);
     });
   }
+  for (const note of value.comparison?.notes ?? []) lines.push(`! ${note}`);
   return [{ type: 'text', text: lines.join('\n') }];
 }
 
@@ -295,11 +309,14 @@ export function scanPresentation(value) {
       ruleId: action.ruleId,
       dimensionTitle: action.dimensionTitle,
       title: action.title,
+      impact: action.impact ?? null,
       evidence: action.evidence,
       fix: action.fix,
       ...(action.effortLabel ? { effortLabel: action.effortLabel } : {}),
     })),
     comparison: value.comparison ?? null,
+    rubricVersion: value.rubricVersion ?? null,
+    sortVersion: value.sortVersion ?? null,
     paths: value.paths ?? {},
   };
 }
@@ -316,10 +333,14 @@ export function planPresentation(value) {
       ruleId: action.ruleId,
       dimensionTitle: action.dimensionTitle,
       title: action.title,
+      impact: action.impact ?? null,
       evidence: action.evidence,
       fix: action.fix,
+      ...(action.effortLabel ? { effortLabel: action.effortLabel } : {}),
     })),
     comparison: value.comparison ?? null,
+    rubricVersion: value.rubricVersion ?? null,
+    sortVersion: value.sortVersion ?? null,
     planPath: value.planPath,
     jsonPath: value.jsonPath,
   };
@@ -422,6 +443,8 @@ export function apply(ctx, config) {
         grade: summary.grade,
         gradeLabel: summary.gradeLabel,
         counts: summary.counts,
+        rubricVersion: summary.rubricVersion,
+        sortVersion: summary.sortVersion,
         dimensions: summary.dimensions,
         topActions: summary.topActions,
         pillars: summary.pillars,
@@ -433,12 +456,15 @@ export function apply(ctx, config) {
       if (diff) {
         value.comparison = {
           previousScannedAt: diff.previous.scannedAt,
+          previousRubricVersion: diff.engines?.rubric?.previous ?? null,
           before: diff.total.before,
           after: diff.total.after,
           totalDelta: diff.total.delta,
           fixed: diff.fixed.length,
           regressed: diff.regressed.length,
           stillFailing: diff.counts.stillFailing,
+          comparable: diff.engines?.scoresComparable !== false,
+          notes: describeEngineMismatch(diff),
         };
       }
       return value;
@@ -471,6 +497,8 @@ export function apply(ctx, config) {
         url: payload.url ?? payload.score.startUrl,
         total: payload.score.total,
         grade: payload.score.grade,
+        ...(payload.score.rubricVersion ? { rubricVersion: payload.score.rubricVersion } : {}),
+        ...(payload.score.sortVersion ? { sortVersion: payload.score.sortVersion } : {}),
         actionCount: plan.actions.length,
         topActions: plan.actions.slice(0, 5),
         planPath: relative(cwd, paths.planPath),
@@ -479,10 +507,13 @@ export function apply(ctx, config) {
       if (payload.diff) {
         value.comparison = {
           previousScannedAt: payload.diff.previous.scannedAt,
+          previousRubricVersion: payload.diff.engines?.rubric?.previous ?? null,
           before: payload.diff.total.before,
           after: payload.diff.total.after,
           totalDelta: payload.diff.total.delta,
           regressed: payload.diff.counts.regressed,
+          comparable: payload.diff.engines?.scoresComparable !== false,
+          notes: describeEngineMismatch(payload.diff),
         };
       }
       return value;

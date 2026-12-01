@@ -2,8 +2,10 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  buildFixPlan, comparableSites, diffReports, renderAuditMarkdown, summarizeReport,
+  buildFixPlan, comparableSites, compareEngines, describeEngineMismatch, diffReports,
+  renderAuditMarkdown, summarizeReport,
 } from '../lib/report.js';
+import { assertActionOrder } from './helpers/order.js';
 import { makeFinding, makeReport } from './helpers/report.js';
 
 test('diffReports classifies fixed, regressed and still-failing rules', () => {
@@ -39,7 +41,7 @@ test('diffReports returns null without both sides, and same-site comparison igno
   assert.equal(comparableSites('https://example.test/', 'https://other.test/'), false);
 });
 
-test('buildFixPlan orders by root-cause yield then effort, and is deterministic', () => {
+test('buildFixPlan orders by measured impact, then cost, and is deterministic', () => {
   const report = makeReport();
   const context = { scan: { scannedAt: report.scannedAt, stats: { pages: 1, requested: 2 } }, diff: null };
   const first = buildFixPlan(report, context);
@@ -49,29 +51,9 @@ test('buildFixPlan orders by root-cause yield then effort, and is deterministic'
   assert.deepEqual(first.json, second.json);
   assert.equal(first.actions.length, 4);
 
-  // Ordering contract: yield (findings per unit of effort) first, then
-  // cheapest item, then measured impact. Effort and rootCause never change the
-  // membership of the list or any score.
-  const stats = new Map();
-  for (const action of first.actions) {
-    const entry = stats.get(action.rootCause) ?? { count: 0, hardest: 0 };
-    entry.count += 1;
-    entry.hardest = Math.max(entry.hardest, { trivial: 0, moderate: 1, architectural: 2 }[action.effort]);
-    stats.set(action.rootCause, entry);
-  }
-  const yieldOf = (cause) => stats.get(cause).count / (stats.get(cause).hardest + 1);
-  for (let index = 1; index < first.actions.length; index += 1) {
-    const previous = first.actions[index - 1];
-    const current = first.actions[index];
-    const previousYield = yieldOf(previous.rootCause);
-    const currentYield = yieldOf(current.rootCause);
-    assert.ok(
-      previousYield > currentYield
-      || (previousYield === currentYield && previous.effort === current.effort && previous.impact >= current.impact)
-      || (previousYield === currentYield && { trivial: 0, moderate: 1, architectural: 2 }[previous.effort] <= { trivial: 0, moderate: 1, architectural: 2 }[current.effort]),
-      `ordering broken at ${index}: ${previous.ruleId} before ${current.ruleId}`,
-    );
-  }
+  // Ordering contract: measured impact descending; cost and root cause only
+  // break ties. Neither ever changes the membership of the list or a score.
+  assertActionOrder(first.actions);
   for (const action of first.actions) {
     assert.ok(['trivial', 'moderate', 'architectural'].includes(action.effort), `${action.ruleId} effort`);
     assert.equal(typeof action.rootCause, 'string', `${action.ruleId} rootCause`);
@@ -115,4 +97,46 @@ test('summarizeReport bounds actions and keeps the score facts', () => {
   assert.equal(summary.topActions.length, 2);
   assert.equal(summary.dimensions.length, 5);
   assert.equal(summary.counts.fail, 3);
+});
+test('a reordered list is labelled as an ordering change, not a site change', () => {
+  const before = makeReport({ sortVersion: 'sort@1' });
+  const after = makeReport({ sortVersion: 'sort@2' });
+  const diff = diffReports(before, after);
+
+  assert.equal(diff.engines.scoresComparable, true, 'the ordering never changes a score');
+  assert.equal(diff.engines.sort.same, false);
+  const notes = describeEngineMismatch(diff);
+  assert.equal(notes.length, 1);
+  assert.match(notes[0], /排序版本 sort@1 → sort@2/);
+  assert.match(notes[0], /分数不受影响/);
+});
+
+test('a score delta produced by a changed rubric is not attributed to the site', () => {
+  const before = makeReport({ rubricVersion: 'geo-rubric@3' });
+  const after = makeReport({ rubricVersion: 'geo-rubric@4' });
+  const diff = diffReports(before, after);
+
+  assert.equal(compareEngines(before, after).rubric.same, false);
+  assert.equal(diff.engines.scoresComparable, false);
+  const notes = describeEngineMismatch(diff);
+  assert.ok(notes.some((note) => /规则 geo-rubric@3 → geo-rubric@4/.test(note)), notes.join(' | '));
+  assert.ok(notes.some((note) => /不能全部算作站点变化/.test(note)), notes.join(' | '));
+});
+
+test('reports state the ordering identity and the impact behind each fix', () => {
+  const report = makeReport({ sortVersion: 'sort@2' });
+  const summary = summarizeReport(report);
+  assert.equal(summary.sortVersion, 'sort@2');
+  assert.equal(summary.rubricVersion, 'geo-rubric@1');
+  assert.ok(summary.topActions.length > 0);
+  assert.ok(summary.topActions.every((action) => typeof action.impact === 'number'));
+
+  const plan = buildFixPlan(report, { scan: { scannedAt: report.scannedAt, stats: { pages: 1, requested: 2 } }, diff: null });
+  assert.match(plan.markdown, /排序规则：按「改完这条/);
+  assert.match(plan.markdown, /排序版本 `sort@2`/);
+  assert.match(plan.markdown, /改完约 \+\d+(\.\d+)? 分/);
+
+  const audit = renderAuditMarkdown(report, { scan: null, diff: null });
+  assert.match(audit, /按「改完这条，总分大约涨几分」/);
+  assert.match(audit, /改完约 \+\d+/);
 });
