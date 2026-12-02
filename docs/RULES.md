@@ -1,4 +1,4 @@
-# GEO 评分规则（geo-rubric@4）
+# GEO 评分规则（geo-rubric@5）
 
 本文件由 `scripts/gen-docs.mjs` 从 `lib/rules.js` 生成，请勿手工编辑。改规则后运行 `npm run docs`。
 
@@ -16,7 +16,7 @@
 
 改动成本与根因是工程判断，只影响修复清单的排序与分组，不参与任何评分。
 
-共 56 条规则，分归三个支柱：SEO 28 条、AEO 16 条、GEO 12 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
+共 60 条规则，分归三个支柱：SEO 28 条、AEO 16 条、GEO 16 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
 
 ### 可发现性（25 分）
 
@@ -85,6 +85,10 @@
 | `trust.security-headers` | SEO | 2 | trivial | `transport` | 基础安全响应头 | 至少配置 HSTS（HTTPS）、Content-Security-Policy、X-Content-Type-Options: nosniff、Referrer-Policy。 |
 | `trust.privacy` | AEO | 1 | moderate | `site-identity` | 隐私政策可达 | 添加隐私政策页面并从页脚链接，说明数据用途与联系方式。 |
 | `trust.sameas` | GEO | 2 | trivial | `site-identity` | 外部身份背书 | 在 Organization sameAs 或 <link rel="me"> 中列出官方 GitHub、LinkedIn、X、维基数据等主页。 |
+| `trust.entity-id-single` | GEO | 2 | trivial | `entity-graph` | 一个实体只有一个 canonical @id | 同一个实体（Organization 或 Person）在全站只保留一个绝对 @id，例如 https://example.com/#organization；其他页面用 {"@id": "..."} 引用它，不要重新声明一个不同的 @id，否则搜索引擎会看到两个各自残缺的实体。 |
+| `trust.entity-type-clash` | GEO | 2 | trivial | `entity-graph` | @id 不承载互斥的实体类型 | Organization 与 Person 必须使用不同 @id（如 #organization 与 #person）。公司和个人共用一个 @id，等于让搜索引擎把两个实体压成一个，创始人会从图谱里消失。 |
+| `trust.sameas-hygiene` | GEO | 2 | trivial | `entity-graph` | sameAs 只放实体档案 | sameAs 只列“就是你本人或本公司”的权威档案页（LinkedIn、GitHub 账号、X、Wikidata、Crunchbase…）。论文 DOI、PyPI/npm 包、GitHub 仓库是作品，应放到 ScholarlyArticle / SoftwareSourceCode / Dataset 节点，用 author 或 creator 指向实体的 @id。 |
+| `trust.entity-name-visible` | GEO | 1 | moderate | `entity-graph` | 实体名称在页面上可见 | 让 JSON-LD 里的 name 与页面上展示的品牌名一致，并确保品牌名出现在 title、H1 或首段。最常见的原因是 schema 从别的站复制过来，声明了一个页面上根本不存在的实体名。 |
 
 ### 机器说明书（15 分）
 
@@ -108,6 +112,7 @@
 | `good-static` | 100.0 | A+ | 5 | 五维全部通过，用来证明满分可达 |
 | `bad-spa` | 32.4 | F | 1 | 正文只在 JavaScript 里，抓取器看到空壳 |
 | `bad-robots` | 76.0 | B | 5 | 内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取 |
+| `bad-entity` | 95.6 | A+ | 5 | 结构完好，只有实体图错误：@id 分裂、类型冲突、sameAs 混入作品、声明了页面上不存在的名字 |
 
 任何规则或 fixture 的改动都会让这些数字变化，测试会立即失败。要更新基线，必须先确认改动是**有意的**，再同时修改 fixture 与测试中的期望值。
 

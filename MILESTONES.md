@@ -128,6 +128,39 @@ M2 把「一次改动能清几条」当成收益来排序，但条数不等于�
 输出同时打印 `规则 geo-rubric@N`（决定分数）与 `排序 sort@N`（只决定顺序），
 跨版本对比会明说「分数不能直接比较」或「顺序会变、分数不受影响」。
 
+### M3 — 0.16.0 「实体图：从『有没有声明』到『声明对不对』」
+
+**用户目标**：站点用 JSON-LD 声明「我是谁」时，工具能判断这份自我声明**自相矛盾**：
+
+```text
+一个实体在两页上各有一个 @id          → 搜索引擎看到两个残缺实体
+公司和创始人共用 @id #organization    → 两个实体被压成一个
+sameAs 里放着 GitHub 仓库、DOI、PyPI  → 那不是「你是谁」，是「你写过什么」
+JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来的
+```
+
+这四条都能从已经抓到的 HTML 判定，不需要访问 Google/Wikidata，因此不破坏确定性与边界。
+
+范围：
+
+| 内容 | 状态 |
+|---|---|
+| `lib/entity.js`：实体抽取、名称归一化、sameAs 分类（作品 vs 档案） | 已完成 |
+| `trust.entity-id-single`：同一实体只有一个 canonical @id | 已完成 |
+| `trust.entity-type-clash`：`@id` 不承载 Organization/Person 两种类型 | 已完成 |
+| `trust.sameas-hygiene`：sameAs 只放档案页，放作品判 fail 并给出正确属性 | 已完成 |
+| `trust.entity-name-visible`：JSON-LD 的 name 必须出现在 title/H1/正文 | 已完成 |
+| JSON-LD 抽取覆盖 inline 的 author/publisher/founder 等实体属性 | 已完成 |
+| `bad-entity` fixture：结构完好，只有实体图错误 | 已完成 |
+| README 边界：不查外部知识图谱、不查第三方档案 | 已完成 |
+
+验收：
+
+- `good-static` 仍为 100 分（新规则全过或 skip）；
+- `bad-entity` 只在四条实体规则上 fail/warn，其余规则全部 pass/skip——由测试锁定，防止总分掩盖第二个原因；
+- 四条规则零网络、零模型调用，同一 fixture 两次评分逐字节一致；
+- 分数变化归因清楚：新增 7 分权重全部落在 trust 维度，`geo-rubric@5` 标记这次变更。
+
 ### 明确不做：独立 skill
 
 曾考虑把「怎么解释分数、按目标给建议」写成 skill 并安装到多个 agent 的 skill 目录。不做，理由：

@@ -1,0 +1,20 @@
+# Northwind GEO Lab
+
+> 可复现的 GEO/SEO 体检工具与方法论研究。用五维评分把“能不能被 AI 引用”拆成可执行的工程任务。
+
+## 核心页面
+
+- [GEO 体检首页]({{ORIGIN}}/)：五维评分与修复清单的入口。
+- [GEO 评分方法]({{ORIGIN}}/blog/geo-guide.html)：规则、证据与复扫验证的完整说明。
+- [关于我们]({{ORIGIN}}/about.html)：团队、方法与合作方式。
+- [联系我们]({{ORIGIN}}/contact.html)：规则纠错、体检申请与贡献入口。
+
+## 机器可读资源
+
+- [sitemap]({{ORIGIN}}/sitemap.xml)
+- [RSS feed]({{ORIGIN}}/feed.xml)
+- [robots.txt]({{ORIGIN}}/robots.txt)
+
+## 约定
+
+所有评分规则确定性执行，不调用大模型。同一份 HTML 与 robots.txt，在同一个参考时间下，永远得到同一个分数。

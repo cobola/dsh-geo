@@ -1,0 +1,145 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Northwind GEO Lab — 让 AI 搜索引擎读懂你的站点</title>
+  <meta name="description" content="Northwind GEO Lab 提供可复现的 GEO/SEO 体检：先扫描站点，再按可发现性、可解析性、可引用性、实体与信任、机器说明书五个维度打分，最后输出一份按影响力排序的修复清单。">
+  <meta name="author" content="林知远">
+  <meta name="robots" content="index, follow">
+  <link rel="canonical" href="{{ORIGIN}}/">
+  <link rel="alternate" type="application/rss+xml" title="Northwind 更新" href="{{ORIGIN}}/feed.xml">
+  <link rel="me" href="https://github.com/northwind-geo-lab">
+  <link rel="me" href="https://x.com/northwindgeo">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="Northwind GEO Lab — 让 AI 搜索引擎读懂你的站点">
+  <meta property="og:description" content="五维 GEO 体检：扫描、评分、修复、复扫验证，全部规则确定性执行。">
+  <meta property="og:image" content="{{ORIGIN}}/assets/og-cover.png">
+  <meta property="og:url" content="{{ORIGIN}}/">
+  <meta property="article:modified_time" content="2026-03-18T09:00:00+08:00">
+  <meta name="twitter:card" content="summary_large_image">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Organization",
+    "@id": "{{ORIGIN}}/#organization",
+    "name": "Northwind GEO Lab",
+    "url": "{{ORIGIN}}/",
+    "logo": "{{ORIGIN}}/assets/logo.png",
+    "description": "可复现的 GEO/SEO 体检工具与方法论研究。",
+    "sameAs": [
+      "https://github.com/northwind-geo-lab",
+      "https://x.com/northwindgeo",
+      "https://github.com/northwind-geo-lab/geo-analysis",
+      "https://doi.org/10.5281/zenodo.123456",
+      "https://pypi.org/project/geo-audit/"
+    ],
+    "contactPoint": {
+      "@type": "ContactPoint",
+      "contactType": "customer support",
+      "email": "hello@northwind.example",
+      "url": "{{ORIGIN}}/contact.html"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "WebSite",
+    "@id": "{{ORIGIN}}/#website",
+    "name": "Northwind GEO Lab",
+    "url": "{{ORIGIN}}/",
+    "inLanguage": "zh-CN",
+    "datePublished": "2025-08-12",
+    "dateModified": "2026-03-18"
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Person",
+    "@id": "{{ORIGIN}}/#organization",
+    "name": "张伟",
+    "jobTitle": "创始人",
+    "worksFor": {
+      "@id": "{{ORIGIN}}/#organization"
+    }
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/blog/geo-guide.html">GEO 评分方法</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+      <a href="{{ORIGIN}}/feed.xml">更新订阅</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>让 AI 搜索引擎读懂你的站点</h1>
+    <p class="byline">作者：林知远，GEO 研究员</p>
+    <div class="summary">
+      摘要：GEO 的核心不是堆关键词，而是让机器在零 JavaScript、零渲染的前提下读到、理解并敢于引用你的内容。本文用 5 个维度把这件事拆成可以逐项修复的工程任务，所有结论都可以用同一份扫描数据复现。
+    </div>
+
+    <p>传统 SEO 关心排名，生成式引擎优化（GEO）关心的是另一件事：当模型被问到与你相关的问题时，它能不能找到你、读懂你、并且愿意在答案里引用你。这个过程没有点击，只有一次检索和一次生成。换句话说，GEO 的目标不是让页面排到第一，而是让页面成为答案本身可以引用的那一小段文字，因此可抓取、可解析、可引用这三件事必须同时成立。</p>
+
+    <h2 id="why-geo-differs">为什么 GEO 与 SEO 正在分叉？</h2>
+    <p>搜索引擎的爬虫会执行 JavaScript，也容忍较慢的页面；而大多数检索与引用管线只读取原始 HTML。我们把同一个页面的原始 HTML 与渲染后 DOM 做了对比，发现中位数差距达到 62% 的正文内容。也就是说，如果正文只在浏览器里出现，引用阶段很可能完全看不到它。</p>
+
+    <h2 id="five-dimensions">五维评分如何工作？</h2>
+    <p>评分完全由确定性规则产生：同一份 HTML、同一份 robots.txt、同一个参考时间，永远得到同一个分数。每个维度内部按检查项权重归一化到 100 分，再按 25/20/25/15/15 的固定权重合成总分。LLM 只在修复阶段参与解释，不参与打分。</p>
+
+    <table>
+      <caption>GEO 五维权重</caption>
+      <thead>
+        <tr><th>维度</th><th>权重</th><th>回答的问题</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>可发现性</td><td>25%</td><td>爬虫能否找到并抓取页面</td></tr>
+        <tr><td>可解析性</td><td>20%</td><td>不执行 JS 能否读到正文</td></tr>
+        <tr><td>可引用性</td><td>25%</td><td>内容是否适合被直接摘录</td></tr>
+        <tr><td>实体与信任</td><td>15%</td><td>站点身份是否可核实</td></tr>
+        <tr><td>机器说明书</td><td>15%</td><td>是否提供机器可读入口</td></tr>
+      </tbody>
+    </table>
+
+    <h3 id="weight-details">权重为什么这样分配</h3>
+    <p>可发现性与可引用性各占 25%，因为它们直接决定“能不能被检索到”和“会不会被引用”。可解析性是前置条件，占 20%。实体与信任、机器说明书各占 15%，负责把一次性的曝光变成长期的可信度。</p>
+
+    <h2 id="who-should-use">什么样的站点最需要做 GEO？</h2>
+    <p>内容依赖 JavaScript 渲染、缺少结构化数据、或者有大量重复页面的站点最需要。这类站点通常“人看得见、机器看不见”，表面流量还在，但在检索与引用阶段已经失效。反过来，已经做好服务端渲染与语义化标记的文档站，收益主要来自可引用性而不是抓取。</p>
+
+    <h2 id="reproducible-example">一个可复现的例子</h2>
+    <p>我们对一个 18 个月前上线的文档站做了一次体检，初始得分 58.4。按修复清单处理了 3 个步骤：服务端渲染正文、发布 llms.txt、补齐 FAQ 结构化数据。两周后复扫，总分升到 86.2，其中可引用性从 41.0 提升到 92.0，说明“让答案可以被摘录”比“多发 2 倍文章”更有效。</p>
+
+    <dl>
+      <dt>可发现性</dt><dd>爬虫能否找到、抓取并索引页面。</dd>
+      <dt>可解析性</dt><dd>不执行 JavaScript 时正文与结构是否仍可解析。</dd>
+      <dt>可引用性</dt><dd>内容是否具备被直接摘录的条件。</dd>
+    </dl>
+
+    <ol>
+      <li>先扫描，保存原始 artifact，作为后续对比基线。</li>
+      <li>按影响力排序修复，一次只改一类问题。</li>
+      <li>改完立即复扫，确认分数变化符合预期。</li>
+    </ol>
+
+    <p>如果你也在做类似的工作，可以参考 <a href="https://www.w3.org/TR/html52/">W3C HTML 规范</a> 与 <a href="https://developers.google.com/search/docs">Google 搜索文档</a>，它们对结构化数据与抓取行为的描述仍然是最可靠的一手来源。</p>
+
+    <figure>
+      <img src="{{ORIGIN}}/assets/score-chart.png" alt="五个维度的评分变化对比图" width="960" height="540" loading="lazy">
+      <figcaption>修复前后五维得分变化</figcaption>
+    </figure>
+  </main>
+
+  <footer>
+    <p>© 2026 Northwind GEO Lab。<a href="{{ORIGIN}}/contact.html">联系我们</a></p>
+    <p>最后更新 <time datetime="2026-03-18">2026 年 3 月 18 日</time></p>
+  </footer>
+</body>
+</html>

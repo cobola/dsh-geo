@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.16.0 — M3「实体图：从『有没有声明』到『声明对不对』」
+
+### Added
+
+- 新增实体图检查（`trust` 维度，共 7 分权重，根因 `entity-graph`），弥补「只查有没有
+  Organization schema」的空洞：
+  - `trust.entity-id-single`：同一实体（按名称判断）全站只能有一个绝对 `@id`，两个就是
+    实体分裂；
+  - `trust.entity-type-clash`：一个 `@id` 只能承载一种实体类型，公司和个人共用一个
+    `@id` 会让搜索引擎把两个实体压成一个；
+  - `trust.sameas-hygiene`：`sameAs` 只列实体档案页；GitHub 仓库、论文 DOI、PyPI/npm 包
+    是作品，属 `ScholarlyArticle` / `SoftwareSourceCode`，出现在 `sameAs` 里判 fail 并给出
+    正确写法；
+  - `trust.entity-name-visible`：JSON-LD 里的 `name` 必须出现在声明页的 title、H1 或正文，
+    抄来的 schema 会在这里露馅。
+- JSON-LD 抽取现在也覆盖内联的 `author` / `publisher` / `founder` 等实体属性，否则内联声明
+  的实体对检查不可见。
+- 新增 `bad-entity` fixture：五个维度结构完好，只有实体图错误，用来证明四条规则各自独立
+  生效、且没有把别的原因算进来。
+
+### Changed
+
+- 规则总数 56 → 60，rubric 升到 `geo-rubric@5`；新增权重全部落在 `trust` 维度
+  （15 → 22），因此该维度分数会比旧版本略低，这是分母变大而不是站点变差。
+
+### Notes
+
+- 边界不变：不查询 Google Knowledge Graph / Wikidata，也不检查第三方档案是否反向链接你。
+  工具只验证**你自己的声明**是否前后一致，README「已知边界」已写明。
+- 同一个 fixture、同一 `--now`、同一版本，输出仍逐字节一致。
+
 ## 0.15.1 — 修复：清单顺序与分数对不上，跨版本对比不说原因
 
 ### Fixed

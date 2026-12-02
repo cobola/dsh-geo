@@ -15,6 +15,10 @@ const EXPECTED = {
   'good-static': { total: 100, grade: 'A+', pages: 5 },
   'bad-spa': { total: 32.4, grade: 'F', pages: 1 },
   'bad-robots': { total: 76, grade: 'B', pages: 5 },
+  // Identical to good-static except for the entity graph: split @ids, a
+  // person/company @id collision, work URLs in sameAs, a name the page never
+  // shows. Everything else still passes, so the delta is attributable.
+  'bad-entity': { total: 95.6, grade: 'A+', pages: 5 },
 };
 
 async function scanFixture(name, options = {}) {
@@ -34,13 +38,13 @@ test('fixture scores are pinned and reproducible', async () => {
     assert.equal(report.total, expected.total, `${name} total`);
     assert.equal(report.grade, expected.grade, `${name} grade`);
     assert.equal(scan.pages.length, expected.pages, `${name} page count`);
-    assert.equal(report.findings.length, 56, `${name} finding count`);
+    assert.equal(report.findings.length, 60, `${name} finding count`);
   }
 });
 
 test('good-static passes every rule and exposes the machine surfaces', async () => {
   const { scan, report } = await scanFixture('good-static');
-  assert.equal(report.counts.pass, 54);
+  assert.equal(report.counts.pass, 58);
   assert.equal(report.counts.fail, 0);
   assert.equal(report.counts.warn, 0);
   assert.ok(report.findings.every((finding) => finding.status === 'pass' || finding.status === 'skip'));
@@ -212,4 +216,21 @@ test('maxPages bounds the crawl and sitemap fills the remaining slots', async ()
   assert.equal(scan.pages.length, 2);
   assert.equal(scan.pages[0].depth, 0);
   assert.ok(scan.stats.requested <= 6, `bounded requests, got ${scan.stats.requested}`);
+});
+test('bad-entity isolates the four entity-graph rules', async () => {
+  const { report } = await scanFixture('bad-entity');
+  const status = new Map(report.findings.map((finding) => [finding.id, finding.status]));
+
+  assert.equal(status.get('trust.entity-id-single'), 'fail');
+  assert.equal(status.get('trust.entity-type-clash'), 'fail');
+  assert.equal(status.get('trust.sameas-hygiene'), 'fail');
+  assert.equal(status.get('trust.entity-name-visible'), 'warn');
+
+  // The fixture differs from good-static only in its entity graph, so nothing
+  // else may regress — otherwise the pinned total would hide two causes.
+  const entityRules = new Set(['trust.entity-id-single', 'trust.entity-type-clash', 'trust.sameas-hygiene', 'trust.entity-name-visible']);
+  for (const finding of report.findings) {
+    if (entityRules.has(finding.id)) continue;
+    assert.ok(['pass', 'skip'].includes(finding.status), `${finding.id} should be pass/skip, was ${finding.status}`);
+  }
 });
