@@ -582,3 +582,37 @@ test('a challenge page returned to a search crawler is a warning, not a pass', a
   assert.equal(finding.status, 'warn');
   assert.match(finding.evidence, /挑战页/);
 });
+
+test('throttled and redirected probes are graded as inconclusive, never as reachable', async () => {
+  const html = '<!doctype html><html><head><title>edge</title></head><body><h1>edge</h1><p>正文内容。</p></body></html>';
+  const run = async (match, extra) => {
+    const result = await scanFixture('bad-spa', {
+      server: {
+        routes: {
+          '/': {
+            body: html,
+            type: 'text/html; charset=utf-8',
+            agents: [{ match, status: extra.status, headers: extra.headers ?? {}, body: extra.body ?? '' }],
+          },
+        },
+      },
+    });
+    return result.report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability');
+  };
+
+  // 429 is rate limiting, not proof that the edge blocks the crawler.
+  const throttled = await run('OAI-SearchBot', { status: 429, body: 'slow down' });
+  assert.equal(throttled.status, 'warn');
+  assert.match(throttled.evidence, /限流/);
+
+  // A 503 is usually maintenance; equally inconclusive.
+  const unavailable = await run('PerplexityBot', { status: 503, body: 'maintenance' });
+  assert.equal(unavailable.status, 'warn');
+  assert.match(unavailable.evidence, /限流|暂时不可用/);
+
+  // A cross-origin redirect means the crawler is sent away from the site, which
+  // is not the same as reaching the entry page.
+  const crossOrigin = await run('Applebot', { status: 302, headers: { location: 'https://elsewhere.test/' } });
+  assert.equal(crossOrigin.status, 'warn');
+  assert.match(crossOrigin.evidence, /没有拿到入口页/);
+});

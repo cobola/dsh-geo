@@ -168,3 +168,30 @@ test('a bare reference node does not count as a declaration', () => {
   assert.equal(dangling.length, 1);
   assert.equal(dangling[0].id, 'https://acme.test/#founder');
 });
+
+test('a node declared with @type and @id only is still a declaration', () => {
+  // Extraction descends into publisher/founder, so both a real declaration and a
+  // bare reference stub show up among the entities. Only the stub must be
+  // ignored: a node carrying @type is a claim, not a pointer.
+  const pages = [{
+    facts: {
+      origin: 'https://acme.test',
+      jsonLdEntities: [
+        { '@type': 'Article', '@id': 'https://acme.test/p#a', publisher: { '@id': 'https://acme.test/#org' } },
+        { '@type': 'Organization', '@id': 'https://acme.test/#org' },
+      ],
+    },
+  }];
+  assert.deepEqual(danglingIdReferences(pages), []);
+
+  const refOnly = [{
+    facts: {
+      origin: 'https://acme.test',
+      jsonLdEntities: [
+        { '@type': 'Article', '@id': 'https://acme.test/p#a', publisher: { '@id': 'https://acme.test/#org' } },
+        { '@id': 'https://acme.test/#org' },
+      ],
+    },
+  }];
+  assert.equal(danglingIdReferences(refOnly).length, 1);
+});
