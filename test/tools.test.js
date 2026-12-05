@@ -81,7 +81,7 @@ test('geo_scan audits, persists inside .dsh-geo and returns a bounded summary', 
     );
     assert.equal(result.url, server.url('/'));
     assert.equal(result.pages, 5);
-    assert.equal(result.total, 73.4);
+    assert.equal(result.total, 74.2);
     assert.equal(result.grade, 'B');
     assert.equal(result.counts.fail > 0, true);
     assert.equal(result.dimensions.length, 5);
@@ -91,14 +91,14 @@ test('geo_scan audits, persists inside .dsh-geo and returns a bounded summary', 
     assert.ok(result.paths.history.startsWith('.dsh-geo/history/'));
 
     const latest = JSON.parse(await fs.readFile(path.join(cwd, '.dsh-geo/latest.json'), 'utf8'));
-    assert.equal(latest.score.total, 73.4);
+    assert.equal(latest.score.total, 74.2);
     assert.equal(latest.scan.stats.pages, 5);
     const report = await fs.readFile(path.join(cwd, '.dsh-geo/report.md'), 'utf8');
     assert.match(report, /GEO 体检报告/);
 
     const render = tools.get('geo_scan').output.render({}, result);
     assert.equal(render[0].type, 'text');
-    assert.match(render[0].text, /GEO score: 73\.4\/100/);
+    assert.match(render[0].text, /GEO score: 74\.2\/100/);
     assert.match(render[0].text, /\.dsh-geo\/latest\.json/);
     // The reader must be able to tell a site change from a tool change: the
     // ruler is printed, and every fix carries the gap it closes.
@@ -112,7 +112,7 @@ test('geo_scan audits, persists inside .dsh-geo and returns a bounded summary', 
     );
     assert.equal(second.total, result.total);
     assert.equal(second.comparison.totalDelta, 0);
-    assert.equal(second.comparison.before, 73.4);
+    assert.equal(second.comparison.before, 74.2);
   } finally {
     await server.close();
     await fs.rm(cwd, { recursive: true, force: true });
@@ -187,7 +187,7 @@ test('geo_fix_plan requires a saved audit and writes markdown plus JSON', async 
     }
 
     const result = await plan.execute({}, execContext());
-    assert.equal(result.total, 73.4);
+    assert.equal(result.total, 74.2);
     assert.ok(result.actionCount > 0);
     assert.equal(result.planPath, '.dsh-geo/fix-plan.md');
     const markdown = await fs.readFile(path.join(cwd, '.dsh-geo/fix-plan.md'), 'utf8');

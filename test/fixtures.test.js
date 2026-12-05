@@ -14,15 +14,15 @@ import { FIXTURES } from '../scripts/gen-docs.mjs';
 
 const EXPECTED = {
   'good-static': { total: 100, grade: 'A+', pages: 5 },
-  'bad-spa': { total: 33.4, grade: 'F', pages: 1 },
-  'bad-robots': { total: 76.4, grade: 'B', pages: 5 },
+  'bad-spa': { total: 35.1, grade: 'F', pages: 1 },
+  'bad-robots': { total: 77.2, grade: 'B', pages: 5 },
   // Identical to good-static except for the entity graph: split @ids, a
   // person/company @id collision, work URLs in sameAs, a name the page never
   // shows. Everything else still passes, so the delta is attributable.
-  'bad-entity': { total: 95.6, grade: 'A+', pages: 5 },
+  'bad-entity': { total: 94.7, grade: 'A+', pages: 5 },
   // Same as good-static except that the entry page opts out of snippets, which
   // is how a site silently removes itself from AI answers.
-  'bad-preview': { total: 98.5, grade: 'A+', pages: 5 },
+  'bad-preview': { total: 98.6, grade: 'A+', pages: 5 },
 };
 
 async function scanFixture(name, options = {}) {
@@ -57,13 +57,13 @@ test('fixture scores are pinned and reproducible', async () => {
     assert.equal(report.total, expected.total, `${name} total`);
     assert.equal(report.grade, expected.grade, `${name} grade`);
     assert.equal(scan.pages.length, expected.pages, `${name} page count`);
-    assert.equal(report.findings.length, 61, `${name} finding count`);
+    assert.equal(report.findings.length, 65, `${name} finding count`);
   }
 });
 
 test('good-static passes every rule and exposes the machine surfaces', async () => {
   const { scan, report } = await scanFixture('good-static');
-  assert.equal(report.counts.pass, 59);
+  assert.equal(report.counts.pass, 61);
   assert.equal(report.counts.fail, 0);
   assert.equal(report.counts.warn, 0);
   assert.ok(report.findings.every((finding) => finding.status === 'pass' || finding.status === 'skip'));
@@ -234,7 +234,9 @@ test('maxPages bounds the crawl and sitemap fills the remaining slots', async ()
   const { scan } = await scanFixture('good-static', { scan: { maxPages: 2 } });
   assert.equal(scan.pages.length, 2);
   assert.equal(scan.pages[0].depth, 0);
-  assert.ok(scan.stats.requested <= 6, `bounded requests, got ${scan.stats.requested}`);
+  // Pages are bounded by maxPages; the fixed overhead is robots + sitemap +
+  // llms.txt + four crawler probes + one soft-404 probe.
+  assert.ok(scan.stats.requested <= 11, `bounded requests, got ${scan.stats.requested}`);
 });
 test('bad-entity isolates the four entity-graph rules', async () => {
   const { report } = await scanFixture('bad-entity');
@@ -244,10 +246,11 @@ test('bad-entity isolates the four entity-graph rules', async () => {
   assert.equal(status.get('trust.entity-type-clash'), 'fail');
   assert.equal(status.get('trust.sameas-hygiene'), 'fail');
   assert.equal(status.get('trust.entity-name-visible'), 'warn');
+  assert.equal(status.get('trust.entity-id-resolves'), 'fail');
 
   // The fixture differs from good-static only in its entity graph, so nothing
   // else may regress — otherwise the pinned total would hide two causes.
-  const entityRules = new Set(['trust.entity-id-single', 'trust.entity-type-clash', 'trust.sameas-hygiene', 'trust.entity-name-visible']);
+  const entityRules = new Set(['trust.entity-id-single', 'trust.entity-type-clash', 'trust.sameas-hygiene', 'trust.entity-name-visible', 'trust.entity-id-resolves']);
   for (const finding of report.findings) {
     if (entityRules.has(finding.id)) continue;
     assert.ok(['pass', 'skip'].includes(finding.status), `${finding.id} should be pass/skip, was ${finding.status}`);
@@ -353,4 +356,77 @@ test('robots and snippet controls are read the way Google reads them', async () 
   const wholeBody = await findingsFor(page('', ' data-nosnippet'));
   assert.equal(wholeBody.preview.status, 'fail');
   assert.match(wholeBody.preview.evidence, /data-nosnippet 覆盖/);
+});
+
+test('crawler probe verdicts are graded as reachability, with the spoofed-UA caveat', async () => {
+  const { scan } = await scanFixture('bad-spa');
+  const score = (probes) => scoreScan({ ...structuredClone(scan), probes }, { now: FIXTURE_SCAN_OPTIONS.now });
+  const finding = (report) => report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability');
+
+  const blocked = finding(score([{ agent: 'OAI-SearchBot', status: 403, blocked: true, challenge: false }]));
+  assert.equal(blocked.status, 'fail');
+  assert.match(blocked.evidence, /403/);
+  assert.match(blocked.evidence, /审计机 IP/, 'a probe from our own IP is evidence, not proof');
+
+  const challenged = finding(score([{ agent: 'Claude-SearchBot', status: 200, blocked: false, challenge: true }]));
+  assert.equal(challenged.status, 'warn');
+  assert.match(challenged.evidence, /挑战页/);
+
+  const clean = finding(score([{ agent: 'PerplexityBot', status: 200, blocked: false, challenge: false }]));
+  assert.equal(clean.status, 'pass');
+
+  const silent = finding(score([{ agent: 'Applebot', status: 0, blocked: false, challenge: false }]));
+  assert.equal(silent.status, 'warn');
+});
+
+test('a 200 page for a missing URL is reported as a soft 404', async () => {
+  const soft = await scanFixture('bad-spa', {
+    server: { routes: { '/dsh-geo-missing-page-9f2c7d': { body: '<!doctype html><html><body><h1>页面不存在</h1></body></html>', type: 'text/html; charset=utf-8' } } },
+  });
+  assert.equal(soft.scan.soft404.kind, 'soft');
+  const softFinding = soft.report.findings.find((finding) => finding.id === 'disc.soft-404');
+  assert.equal(softFinding.status, 'fail');
+  assert.match(softFinding.evidence, /soft 404/);
+
+  const redirect = await scanFixture('bad-spa', {
+    server: { routes: { '/dsh-geo-missing-page-9f2c7d': { status: 302, headers: { location: '/' }, body: '' } } },
+  });
+  assert.equal(redirect.scan.soft404.kind, 'redirect');
+  assert.equal(redirect.report.findings.find((finding) => finding.id === 'disc.soft-404').status, 'warn');
+});
+
+test('canonical and sitemap hosts are checked against the entry host', async () => {
+  const { scan } = await scanFixture('good-static');
+  const score = (mutate) => {
+    const copy = structuredClone(scan);
+    mutate(copy);
+    return scoreScan(copy, { now: FIXTURE_SCAN_OPTIONS.now }).findings
+      .find((finding) => finding.id === 'disc.host-consistency');
+  };
+
+  const preview = score((copy) => {
+    copy.startUrl = 'https://example.test/';
+    copy.sitemap.urls = ['https://project.vercel.app/page'];
+  });
+  assert.equal(preview.status, 'fail');
+  assert.match(preview.evidence, /vercel\.app/);
+
+  const otherDomain = score((copy) => {
+    copy.startUrl = 'https://example.test/';
+    copy.pages = copy.pages.map((page) => ({ ...page, facts: { ...page.facts, canonical: null } }));
+    copy.sitemap.urls = ['https://docs.example.test/page'];
+  });
+  assert.equal(otherDomain.status, 'warn');
+  assert.match(otherDomain.evidence, /docs\.example\.test/);
+});
+
+test('llms.txt depth is judged on size and a single H1', async () => {
+  const big = `# Big index\n\n> summary\n\n# Second title\n\n${'- [item](https://example.test/page): description\n'.repeat(800)}`;
+  const result = await scanFixture('good-static', {
+    server: { routes: { '/llms.txt': { body: big, type: 'text/plain; charset=utf-8' } } },
+  });
+  const finding = result.report.findings.find((entry) => entry.id === 'manifest.llms-structure');
+  assert.equal(finding.status, 'warn');
+  assert.match(finding.evidence, /15 KB/);
+  assert.match(finding.evidence, /一级标题/);
 });

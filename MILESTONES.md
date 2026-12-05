@@ -161,11 +161,13 @@ JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来�
 - 四条规则零网络、零模型调用，同一 fixture 两次评分逐字节一致；
 - 分数变化归因清楚：新增 7 分权重全部落在 trust 维度，`geo-rubric@5` 标记这次变更。
 
-### M4 — 0.17.0 「AI 摘要的展示边界：站点有没有把自己挡在答案之外」
+### M4 + M5 — 0.17.0 「AI 真的能进来：声明允许不等于拿得到」
 
-**用户目标**：Google 官方说生成式 AI 功能的门槛是「已索引 + 允许出 snippet」。一个站点如果给
-正文加了 `nosnippet`、`max-snippet:0` 或整页 `data-nosnippet`，它仍然能被索引、仍然有排名，
-但**不会出现在 AI Overviews / AI Mode 的输入里**——这类问题现有规则完全看不见。
+**用户目标**：站点在 robots.txt 里写了「允许」，不等于 AI 爬虫真的能拿到页面，也不等于内容
+真的会被答案引用。这个里程碑把「声明层」之外能静态或半静态验证的部分补齐：展示边界、边缘可达、
+实体图完整性、HTTP 语义、正式域名一致性。
+
+原 M5（可达性与工程卫生）并入本版本发布，避免为五个互不相干的小检查各发一次版。
 
 范围：
 
@@ -182,6 +184,20 @@ JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来�
 - `good-static` 仍 100；`bad-preview` 只有这一条 fail，其余规则 pass/skip（测试锁定）；
 - meta、header、`data-nosnippet` 三种来源都有测试覆盖；
 - rubric `geo-rubric@6`，规则总数 61。
+
+#### 第二部分：声明之外的可达性与完整性
+
+| 内容 | 状态 |
+|---|---|
+| `disc.ai-crawler-reachability`：用 4 个搜索爬虫 UA 探入口页，识别 403/429/503 与 `cf-mitigated` 挑战页 | 已完成 |
+| `disc.soft-404`：请求固定不存在路径，区分真 404、200 的「未找到」页、重定向合并 | 已完成 |
+| `disc.host-consistency`：canonical/sitemap 指向预览域（vercel.app 等）判 fail，与入口域名不同判 warn | 已完成 |
+| `trust.entity-id-resolves`：`{"@id": …}` 引用必须能解析到站点图谱里的节点 | 已完成 |
+| `manifest.llms-structure` 加深：≤15 KB、单 H1、Content-Type 检查 | 已完成 |
+| 扫描产物新增 `probes` / `soft404` / llms 深度事实，默认开启、可关闭 | 已完成 |
+
+验收：`good-static` 仍 100；每条新规则都有正反用例；探测与 soft-404 只增加固定 5 个请求，
+确定性与限速不变。
 
 ### 明确不做：独立 skill
 

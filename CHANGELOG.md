@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.17.0 — M4「AI 摘要的展示边界」
+## 0.17.0 — M4 + M5「AI 真的能进来」
 
 ### Added
 
@@ -15,6 +15,22 @@
 - `bad-preview` fixture：在 `good-static` 上只加两处改动（robots meta 与一处 data-nosnippet），
   用来证明该规则独立生效、其余规则不受影响。
 - `docs/OFFICIAL-GUIDANCE.md` 记录规则与官方文档的对应关系。
+
+### Added
+
+- `disc.ai-crawler-reachability`（可发现性，权重 2）：robots.txt 允许不等于拿得到。扫描会用
+  `OAI-SearchBot`、`Claude-SearchBot`、`PerplexityBot`、`Applebot` 的 UA 各请求一次入口页
+  （不跟随重定向），识别 403/429/503 与 `cf-mitigated`/人机验证页。审计机 IP 不等于真实爬虫 IP，
+  因此硬拦截判 fail、挑战页判 warn，证据都带这句限定。
+- `disc.soft-404`（可发现性，权重 2）：请求一个固定不存在的路径，区分真 404/410、200 的
+  「未找到」页（soft 404，判 fail）、SPA 回退（warn）与重定向合并（warn）。
+- `disc.host-consistency`（可发现性，权重 2）：canonical 与 sitemap 里出现预览/临时域名
+  （`*.vercel.app`、`*.pages.dev`、localhost 等）判 fail，与入口域名不同判 warn。本地/回环审计跳过。
+- `trust.entity-id-resolves`（实体与信任，权重 2）：`{"@id": "…"}` 引用必须解析到站点图谱里的
+  节点；指向不存在节点的 `publisher`/`founder` 引用判 fail。
+- 扫描产物新增 `probes`（每个 UA 的状态、是否挑战、是否被 robots 跳过）与 `soft404`
+  （状态与类型）；llms.txt 事实补充大小、H1 数量、Content-Type。
+- `manifest.llms-structure` 加深：>15 KB、多个 H1、错误的 Content-Type 都会给出具体警告。
 
 ### Fixed
 
@@ -35,12 +51,15 @@
 
 ### Changed
 
-- 规则总数 60 → 61，rubric 升到 `geo-rubric@6`；新增权重落在可发现性维度：新增规则在旧 fixture 上是**通过**，分母与分子同时变大，基线分数随之更新
-  （`bad-spa` 32.4 → 33.4、`bad-robots` 76 → 76.4）。
+- 规则总数 60 → 65，rubric 升到 `geo-rubric@7`；新增权重分布在可发现性与实体与信任维度，
+  fixture 基线分数随之更新（`bad-spa` 33.4 → 35.1、`bad-robots` 76.4 → 77.2、
+  `bad-entity` 95.6 → 94.7，后者同时新增一条悬空 @id 失败）。
 
 ### Notes
 
 - 判定仍在「声明层」：工具无法确认 Google 是否真的因此排除页面，只验证站点声明的控制项。
+- 边缘探测每次扫描固定多 5 个请求（4 个 UA + 1 个 soft-404 路径），受同一限速约束；
+  探测结果来自审计机 IP，真实爬虫 IP 是否被放行需查防火墙日志。
 
 ## 0.16.1 — 修复：按官方文档校正 AI 爬虫分类
 

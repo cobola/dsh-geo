@@ -47,7 +47,7 @@ test('rubric structure: five weighted dimensions, unique positive rules, actiona
   for (const dimension of DIMENSIONS) {
     assert.ok(RULES.some((rule) => rule.dimension === dimension.id), `dimension without rules: ${dimension.id}`);
   }
-  assert.equal(RULES.length, 61);
+  assert.equal(RULES.length, 65);
 });
 
 test('dimension and total scores are exactly the weighted rule arithmetic', async () => {
