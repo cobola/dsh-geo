@@ -283,7 +283,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.16.0
+- uses: cobola/dsh-geo@v0.16.1
   with:
     url: https://journal123.com
     baseline: geo-baseline.json
