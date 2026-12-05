@@ -69,6 +69,7 @@ scan options:
   --now <iso>            Reference time for freshness; reuse it to isolate code changes.
   --no-robots            Ignore robots.txt (opt-in; only for sites you own).
   --allow-private        Allow loopback/private targets (local audits only).
+  --no-edge-probes       Skip the extra bot-UA requests and the soft-404 probe.
   --insecure-tls         Skip TLS verification (local/test only).
   --timeout <ms>         Per-request timeout (default 10000).
   --rate-limit <ms>      Per-host minimum interval (default 250).
@@ -145,7 +146,7 @@ function parseArgs(argv) {
     if (key === 'help') { options.help = true; continue; }
     if (key === 'version') { options.version = true; continue; }
     if (!VALUE_OPTIONS.has(key)) {
-      if (!['json', 'save', 'no-robots', 'allow-private', 'insecure-tls', 'fail-on-regression'].includes(key)) {
+      if (!['json', 'save', 'no-robots', 'allow-private', 'insecure-tls', 'fail-on-regression', 'no-edge-probes'].includes(key)) {
         throw new Error(`Unknown option: --${key}`);
       }
     }
@@ -156,6 +157,7 @@ function parseArgs(argv) {
       case 'save': options.save = true; break;
       case 'fail-on-regression': options.failOnRegression = true; break;
       case 'no-robots': options.respectRobots = false; break;
+      case 'no-edge-probes': options.edgeProbes = false; break;
       case 'allow-private': options.allowPrivate = true; break;
       case 'insecure-tls': options.insecureTls = true; break;
       case 'dir': options.dir = value; break;
@@ -275,6 +277,7 @@ async function commandScan(positionals, options) {
   const { scan, report } = await auditSite(url, {
     maxPages: options.maxPages,
     respectRobots: options.respectRobots,
+    edgeProbes: options.edgeProbes,
     allowPrivate: options.allowPrivate,
     insecureTls: options.insecureTls,
     timeoutMs: options.timeoutMs,
@@ -415,6 +418,7 @@ async function commandCi(positionals, options) {
       maxPages: options.maxPages,
       now: options.now ?? undefined,
       respectRobots: options.respectRobots,
+      edgeProbes: options.edgeProbes,
       allowPrivate: options.allowPrivate,
       insecureTls: options.insecureTls,
       timeoutMs: options.timeoutMs,

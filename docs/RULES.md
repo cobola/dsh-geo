@@ -28,7 +28,7 @@
 | `disc.googlebot-accessible` | SEO | 3 | trivial | `crawler-policy` | Googlebot 可抓取 | 在 robots.txt 中允许 Googlebot 与 Googlebot-Image 抓取公开页面；这是 Google Search（包括生成式 AI 功能）的前提。 |
 | `disc.ai-crawler-reachability` | GEO | 2 | moderate | `crawler-policy` | AI 搜索爬虫能实际拿到页面 | robots.txt 允许不等于能拿到：Cloudflare「Block AI Scrapers」、WAF 自定义规则或 Bot Fight Mode 会在边缘返回 403 或挑战页。查防火墙日志，按各家公布的 IP 段放行搜索爬虫（openai.com/searchbot.json、perplexity.ai/perplexitybot.json、claude.com/crawling/bots.json）。 |
 | `disc.soft-404` | SEO | 2 | moderate | `http-semantics` | 不存在的 URL 返回真正的 404 | 让服务器对不存在的路径返回 404/410，而不是 200 的「未找到」页、SPA 回退或首页重定向。soft 404 会被抓取器当真实页面索引，浪费抓取预算并稀释质量信号。 |
-| `disc.host-consistency` | SEO | 2 | moderate | `site-identity` | canonical 与 sitemap 使用正式域名 | canonical 与 sitemap 里只出现正式域名。预览/临时部署（*.vercel.app、*.pages.dev、*.netlify.app、localhost 等）必须 noindex，且不能被 canonical、sitemap 或内链引用；否则搜索引擎会把权重记到预览域上。 |
+| `disc.host-consistency` | SEO | 2 | moderate | `site-identity` | canonical 与 sitemap 使用正式域名 | canonical 与 sitemap 里只出现正式域名。预览/临时部署（*.vercel.app、*.pages.dev、*.netlify.app、localhost 等）必须 noindex，且不能被 canonical 或 sitemap 引用；否则搜索引擎会把权重记到预览域上。 |
 | `disc.sitemap-present` | SEO | 3 | trivial | `sitemap` | XML sitemap 可用 | 发布 /sitemap.xml（或 sitemap index），每个 <url> 使用最终的可索引 URL，并在 robots.txt 里声明。 |
 | `disc.sitemap-declared` | SEO | 2 | trivial | `sitemap` | sitemap 已声明 | 在 robots.txt 增加 Sitemap: <绝对 URL>，或在首页 <link rel="sitemap"> / Link 响应头中声明。 |
 | `disc.sitemap-covers-pages` | SEO | 2 | moderate | `sitemap` | sitemap 覆盖已抓取页面 | 把被内链或导航暴露的可索引页面全部写进 sitemap，移除已 404/重定向的旧 URL。 |

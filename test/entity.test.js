@@ -7,7 +7,8 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 
 import {
-  classifySameAs, declaredEntities, entityKind, idsByEntityName, kindsById, nameVisibleOnPage, normalizeName,
+  classifySameAs, danglingIdReferences, declaredEntities, entityKind, idReferences, idsByEntityName, kindsById,
+  nameVisibleOnPage, normalizeName,
 } from '../lib/entity.js';
 
 test('entityKind recognises organisation and person claims only', () => {
@@ -98,4 +99,72 @@ test('nameVisibleOnPage checks title, H1 and body text', () => {
   };
   assert.equal(nameVisibleOnPage('Acme Analytics', page), true);
   assert.equal(nameVisibleOnPage('Acme Analytics GmbH', page), false);
+});
+
+test('idReferences walks arrays, string refs and nodes of any type', () => {
+  const pages = [{
+    facts: {
+      origin: 'https://acme.test',
+      jsonLdEntities: [
+        {
+          '@type': 'Article',
+          '@id': 'https://acme.test/post#article',
+          author: [{ '@id': 'https://acme.test/#person' }],
+          publisher: 'https://acme.test/#organization',
+        },
+        { '@type': 'WebSite', '@id': 'https://acme.test/#website', name: 'Acme' },
+        { '@type': 'Person', '@id': 'https://acme.test/#person', name: 'Li' },
+        { '@type': 'Organization', '@id': 'https://acme.test/#organization', name: 'Acme' },
+      ],
+    },
+  }];
+  const refs = idReferences(pages);
+  assert.deepEqual(refs.map((ref) => ref.id).sort(), ['https://acme.test/#organization', 'https://acme.test/#person']);
+  // A ref to a declared WebSite node is not dangling, even though WebSite is
+  // not an Organization/Person claim.
+  assert.deepEqual(danglingIdReferences(pages), []);
+});
+
+test('same-origin dangling refs are reported, external ones are not the site\'s business', () => {
+  const pages = [{
+    facts: {
+      origin: 'https://acme.test',
+      jsonLdEntities: [
+        {
+          '@type': 'Article',
+          '@id': 'https://acme.test/post#article',
+          publisher: { '@id': 'https://acme.test/#nobody' },
+          about: { '@id': 'https://www.wikidata.org/entity/Q1' },
+        },
+      ],
+    },
+  }];
+  const dangling = danglingIdReferences(pages);
+  assert.equal(dangling.length, 1);
+  assert.equal(dangling[0].id, 'https://acme.test/#nobody');
+});
+
+test('a reference to a node declared on another crawled page resolves', () => {
+  const pages = [
+    { facts: { origin: 'https://acme.test', jsonLdEntities: [{ '@type': 'Organization', '@id': 'https://acme.test/#org', name: 'Acme' }] } },
+    { facts: { origin: 'https://acme.test', jsonLdEntities: [{ '@type': 'Article', '@id': 'https://acme.test/p#a', publisher: { '@id': 'https://acme.test/#org' } }] } },
+  ];
+  assert.deepEqual(danglingIdReferences(pages), []);
+});
+
+test('a bare reference node does not count as a declaration', () => {
+  // Extraction descends into publisher/founder, so a `{"@id": …}` stub appears
+  // among the entities; it must not make the target look declared.
+  const pages = [{
+    facts: {
+      origin: 'https://acme.test',
+      jsonLdEntities: [
+        { '@type': 'Organization', '@id': 'https://acme.test/#org', name: 'Acme', founder: { '@id': 'https://acme.test/#founder' } },
+        { '@id': 'https://acme.test/#founder' },
+      ],
+    },
+  }];
+  const dangling = danglingIdReferences(pages);
+  assert.equal(dangling.length, 1);
+  assert.equal(dangling[0].id, 'https://acme.test/#founder');
 });

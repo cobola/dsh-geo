@@ -77,7 +77,8 @@ export async function startFixtureServer(fixtureName, overrides = {}) {
   const handler = async (request, response) => {
     const requestUrl = new URL(request.url ?? '/', 'https://fixture.local');
     const pathname = decodeURIComponent(requestUrl.pathname);
-    const record = { method: request.method, path: pathname, status: 0 };
+    const userAgent = String(request.headers['user-agent'] ?? '');
+    const record = { method: request.method, path: pathname, status: 0, userAgent };
     requests.push(record);
 
     const send = (status, body, type, extraHeaders = {}) => {
@@ -97,14 +98,21 @@ export async function startFixtureServer(fixtureName, overrides = {}) {
 
     const route = config.routes[pathname];
     if (route) {
-      if (route.delayMs) await new Promise((resolve) => setTimeout(resolve, route.delayMs));
-      let body = template(String(route.body ?? ''), origin);
-      const headers = { ...(route.headers ?? {}) };
-      if (route.gzip) {
+      // Optional per-user-agent overrides: the same path can answer a bot with a
+      // block and a browser with the page, which is how WAF rules behave.
+      let effective = route;
+      if (Array.isArray(route.agents)) {
+        const matched = route.agents.find((entry) => userAgent.toLowerCase().includes(String(entry.match).toLowerCase()));
+        if (matched) effective = { ...route, ...matched };
+      }
+      if (effective.delayMs) await new Promise((resolve) => setTimeout(resolve, effective.delayMs));
+      let body = template(String(effective.body ?? ''), origin);
+      const headers = { ...(effective.headers ?? {}) };
+      if (effective.gzip) {
         body = zlib.gzipSync(Buffer.from(body));
         headers['content-encoding'] = 'gzip';
       }
-      send(route.status ?? 200, body, route.type ?? 'text/plain; charset=utf-8', headers);
+      send(effective.status ?? 200, body, effective.type ?? 'text/plain; charset=utf-8', headers);
       return;
     }
 

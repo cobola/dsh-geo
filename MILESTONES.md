@@ -194,7 +194,7 @@ JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来�
 | `disc.host-consistency`：canonical/sitemap 指向预览域（vercel.app 等）判 fail，与入口域名不同判 warn | 已完成 |
 | `trust.entity-id-resolves`：`{"@id": …}` 引用必须能解析到站点图谱里的节点 | 已完成 |
 | `manifest.llms-structure` 加深：≤15 KB、单 H1、Content-Type 检查 | 已完成 |
-| 扫描产物新增 `probes` / `soft404` / llms 深度事实，默认开启、可关闭 | 已完成 |
+| 扫描产物新增 `probes` / `soft404` / llms 深度事实，默认开启、`--no-edge-probes` 可关 | 已完成 |
 
 验收：`good-static` 仍 100；每条新规则都有正反用例；探测与 soft-404 只增加固定 5 个请求，
 确定性与限速不变。

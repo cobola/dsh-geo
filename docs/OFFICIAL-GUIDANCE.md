@@ -133,6 +133,20 @@ Google-Extended 是**独立产品 token，不是爬虫**（Google 明确说过�
 在 Anthropic 当前文档里已不再出现。工具把它们归为 `unspecified`：只报告站点拦了它们，**不宣称**
 它们是「训练爬虫」。
 
+## 可达性与工程卫生（0.17.0 补充）
+
+这些检查的依据不是某一家 AI 厂商的「优化建议」，而是厂商自己公布的**控制面与运维事实**：
+
+| 检查 | 依据 |
+|---|---|
+| `disc.ai-crawler-reachability` | OpenAI 建议「允许发布 IP 段的请求」，Perplexity 给出 WAF 放行配置与 `cf-mitigated` 行为；robots.txt 只声明意图，不代表边缘放行 |
+| `disc.soft-404` | 抓取器按 HTTP 状态判断页面是否存在；200 的「未找到」页会被当真实页面索引 |
+| `disc.host-consistency` | canonical 与 sitemap 是权威 URL 的来源；指向预览域会把权重记到临时域名上 |
+| `trust.entity-id-resolves` | JSON-LD 的 `@id` 是图里的节点引用，悬空引用无法把作者/发布者关联到实体 |
+
+判断边界：边缘探测从审计机 IP 发起，只能证明「存在针对该 UA 的规则」，不能证明真实爬虫
+IP 也被拦截；soft-404 只探测一个固定路径；host 一致性只看主机名，不判断多域名策略是否合理。
+
 ## M4 做了什么（0.17.0）
 
 `disc.ai-preview-controls`（可发现性，权重 2，根因 `ai-preview`）已经落地：

@@ -411,6 +411,32 @@ test('canonical and sitemap hosts are checked against the entry host', async () 
   assert.equal(preview.status, 'fail');
   assert.match(preview.evidence, /vercel\.app/);
 
+  // A site that legitimately runs on a preview-style host (a GitHub Pages
+  // project, say) is consistent with itself and must not be flagged.
+  const selfHosted = score((copy) => {
+    copy.startUrl = 'https://project.github.io/';
+    copy.pages = copy.pages.map((page) => ({ ...page, facts: { ...page.facts, canonical: 'https://project.github.io/page' } }));
+    copy.sitemap.urls = ['https://project.github.io/page'];
+  });
+  assert.equal(selfHosted.status, 'pass');
+
+  // canonical alone is enough to fail: the sitemap branch is not the only path.
+  const canonicalOnly = score((copy) => {
+    copy.startUrl = 'https://example.test/';
+    copy.sitemap.urls = [];
+    copy.pages = copy.pages.map((page) => ({ ...page, facts: { ...page.facts, canonical: 'https://preview.vercel.app/page' } }));
+  });
+  assert.equal(canonicalOnly.status, 'fail');
+  assert.match(canonicalOnly.evidence, /canonical/);
+
+  // www is the same host for this purpose.
+  const www = score((copy) => {
+    copy.startUrl = 'https://example.test/';
+    copy.sitemap.urls = [];
+    copy.pages = copy.pages.map((page) => ({ ...page, facts: { ...page.facts, canonical: 'https://www.example.test/page' } }));
+  });
+  assert.equal(www.status, 'pass');
+
   const otherDomain = score((copy) => {
     copy.startUrl = 'https://example.test/';
     copy.pages = copy.pages.map((page) => ({ ...page, facts: { ...page.facts, canonical: null } }));
@@ -429,4 +455,130 @@ test('llms.txt depth is judged on size and a single H1', async () => {
   assert.equal(finding.status, 'warn');
   assert.match(finding.evidence, /15 KB/);
   assert.match(finding.evidence, /一级标题/);
+});
+
+test('the scanner probes as the documented crawler UAs and grades what the edge returns', async () => {
+  const html = '<!doctype html><html><head><title>edge</title></head><body><h1>edge</h1><p>正文内容足够长，用于评分。</p></body></html>';
+  const routes = {
+    '/': {
+      body: html,
+      type: 'text/html; charset=utf-8',
+      agents: [
+        { match: 'OAI-SearchBot', status: 403, body: 'blocked' },
+        { match: 'Claude-SearchBot', status: 404, body: 'not here' },
+        { match: 'PerplexityBot', status: 429, body: 'slow down' },
+        { match: 'Applebot', status: 500, body: 'oops' },
+      ],
+    },
+  };
+  const { scan, report, requests } = await scanFixture('bad-spa', { server: { routes } });
+
+  const status = Object.fromEntries(scan.probes.map((probe) => [probe.agent, probe.status]));
+  assert.deepEqual(status, { 'OAI-SearchBot': 403, 'Claude-SearchBot': 404, PerplexityBot: 429, Applebot: 500 });
+  // The probes must carry the crawler UA, not the audit UA.
+  for (const agent of ['OAI-SearchBot', 'Claude-SearchBot', 'PerplexityBot', 'Applebot']) {
+    assert.ok(requests.some((request) => request.path === '/' && request.userAgent.includes(`${agent}/1.0`)), `${agent} UA not sent`);
+  }
+  const finding = report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability');
+  assert.equal(finding.status, 'fail');
+  assert.match(finding.evidence, /403/);
+  assert.match(finding.evidence, /404/);
+  assert.match(finding.evidence, /500/);
+});
+
+test('probes do not follow redirects and a robots-disallowed crawler is skipped', async () => {
+  const html = '<!doctype html><html><head><title>edge</title></head><body><h1>edge</h1><p>正文内容。</p></body></html>';
+  const routes = {
+    '/robots.txt': { body: 'User-agent: Claude-SearchBot\nDisallow: /\n\nUser-agent: *\nAllow: /\n' },
+    '/': { body: html, type: 'text/html; charset=utf-8' },
+    '/landing': { body: 'landing', type: 'text/html; charset=utf-8' },
+  };
+  const { scan, requests } = await scanFixture('bad-spa', { server: { routes } });
+  const byAgent = new Map(scan.probes.map((probe) => [probe.agent, probe]));
+  assert.equal(byAgent.get('Claude-SearchBot').skipped, 'robots-disallow');
+  assert.ok(!requests.some((request) => request.path === '/' && request.userAgent.includes('Claude-SearchBot')), 'a disallowed crawler must not be probed');
+
+  // Redirecting probes: no follow, so the landing page is never requested as a bot.
+  const redirects = await scanFixture('bad-spa', {
+    server: {
+      routes: {
+        '/': {
+          body: '',
+          agents: [
+            { match: 'OAI-SearchBot', status: 302, headers: { location: '{{ORIGIN}}/landing' }, body: '' },
+          ],
+        },
+      },
+    },
+  });
+  const oai = redirects.scan.probes.find((probe) => probe.agent === 'OAI-SearchBot');
+  assert.equal(oai.status, 302);
+  assert.equal(oai.redirect, 'same-origin');
+  assert.ok(!redirects.requests.some((request) => request.path === '/landing' && request.userAgent.includes('OAI-SearchBot')));
+});
+
+test('the soft-404 probe never follows the redirect it finds', async () => {
+  const result = await scanFixture('bad-spa', {
+    server: {
+      routes: {
+        '/dsh-geo-missing-page-9f2c7d': { status: 302, headers: { location: '{{ORIGIN}}/pricing' }, body: '' },
+        '/pricing': { body: 'pricing page', type: 'text/html; charset=utf-8' },
+      },
+    },
+  });
+  assert.equal(result.scan.soft404.kind, 'redirect');
+  assert.ok(!result.requests.some((request) => request.path === '/pricing' && request.status > 0), 'missing-path redirect must not be followed');
+});
+
+test('edge probes can be switched off, and then neither probe type runs', async () => {
+  const { scan, report, requests } = await scanFixture('good-static', { scan: { edgeProbes: false } });
+  assert.deepEqual(scan.probes, []);
+  assert.equal(scan.soft404.kind, 'disabled');
+  assert.equal(scan.policy.edgeProbes, false);
+  assert.ok(!requests.some((request) => request.path === '/dsh-geo-missing-page-9f2c7d'));
+  assert.equal(report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability').status, 'skip');
+});
+
+test('foreign sitemap URLs are kept so the host rule can see preview leaks', async () => {
+  const sitemap = `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+  <url><loc>{{ORIGIN}}/</loc></url>
+  <url><loc>https://project.vercel.app/leaked</loc></url>
+</urlset>`;
+  const { scan } = await scanFixture('good-static', { server: { routes: { '/sitemap.xml': { body: sitemap, type: 'application/xml' } } } });
+  assert.deepEqual(scan.sitemap.foreignUrls, ['https://project.vercel.app/leaked']);
+});
+
+test('llms.txt Content-Type and a code-fenced heading are judged correctly', async () => {
+  const llms = '# Index\n\n## Docs\n\n- [a](https://example.test/a): a\n- [b](https://example.test/b): b\n- [c](https://example.test/c): c\n\n```bash\n# install first\n```\n';
+  const result = await scanFixture('good-static', {
+    server: { routes: { '/llms.txt': { body: llms, type: 'application/octet-stream' } } },
+  });
+  const finding = result.report.findings.find((entry) => entry.id === 'manifest.llms-structure');
+  assert.equal(result.scan.llms.h1Count, 1, 'a heading inside a fenced code block is not a heading');
+  assert.equal(finding.status, 'warn');
+  assert.match(finding.evidence, /Content-Type/);
+});
+
+test('a challenge page returned to a search crawler is a warning, not a pass', async () => {
+  const html = '<!doctype html><html><head><title>edge</title></head><body><h1>edge</h1><p>正文内容。</p></body></html>';
+  const result = await scanFixture('bad-spa', {
+    server: {
+      routes: {
+        '/': {
+          body: html,
+          type: 'text/html; charset=utf-8',
+          agents: [
+            { match: 'OAI-SearchBot', status: 200, headers: { 'cf-mitigated': 'challenge' }, body: '<html><body>Just a moment...</body></html>' },
+          ],
+        },
+      },
+    },
+  });
+  const probe = result.scan.probes.find((entry) => entry.agent === 'OAI-SearchBot');
+  assert.equal(probe.challenge, true);
+  assert.equal(probe.blocked, false);
+  const finding = result.report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability');
+  assert.equal(finding.status, 'warn');
+  assert.match(finding.evidence, /挑战页/);
 });
