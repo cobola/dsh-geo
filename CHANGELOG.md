@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.17.0 — M4「AI 摘要的展示边界」
+
+### Added
+
+- `disc.ai-preview-controls`（可发现性，权重 2，根因 `ai-preview`）：检查站点是否用
+  `nosnippet`、`max-snippet:0`、`data-nosnippet` 把自己挡在 AI 摘要之外。
+  Google 官方说明生成式 AI 功能的门槛是「已索引 + 允许出 snippet」（
+  [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)），
+  而展示控制项会直接限制 AI 摘要的输入。
+  - `nosnippet` / `max-snippet:0`（meta robots 或 `X-Robots-Tag`）→ fail；
+  - 正文出现 `data-nosnippet` → warn（局部保护敏感段落是合理的）；
+  - 页面 `noindex` → skip，交给 `disc.indexable` 先处理索引问题。
+- `bad-preview` fixture：与 `good-static` 只差一行 robots meta，用来证明该规则独立生效。
+- `docs/OFFICIAL-GUIDANCE.md` 记录规则与官方文档的对应关系。
+
+### Changed
+
+- 规则总数 60 → 61，rubric 升到 `geo-rubric@6`；新增权重落在可发现性维度，fixture 基线分数
+  随之更新（`bad-spa` 32.4 → 33.4、`bad-robots` 76 → 76.4，均为分母变化）。
+
+### Notes
+
+- 判定仍在「声明层」：工具无法确认 Google 是否真的因此排除页面，只验证站点声明的控制项。
+
 ## 0.16.1 — 修复：按官方文档校正 AI 爬虫分类
 
 ### Fixed

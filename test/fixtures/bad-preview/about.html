@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>关于 Northwind GEO Lab — 团队、方法与开源计划</title>
+  <meta name="description" content="Northwind GEO Lab 是一个小型研究团队，专注生成式引擎优化（GEO）的确定性度量方法，维护开源扫描规则与可复现的评分基线。">
+  <meta name="author" content="林知远">
+  <link rel="canonical" href="{{ORIGIN}}/about.html">
+  <meta property="og:title" content="关于 Northwind GEO Lab">
+  <meta property="og:description" content="团队、方法与开源计划。">
+  <meta property="og:image" content="{{ORIGIN}}/assets/og-cover.png">
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/blog/geo-guide.html">GEO 评分方法</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+    </nav>
+  </header>
+
+  <main>
+    <h1>关于 Northwind GEO Lab</h1>
+
+    <h2 id="team">团队</h2>
+    <p>Northwind GEO Lab 成立于 2025 年，是一个只有 3 名成员的小型研究团队。我们分别来自搜索质量评估、技术写作和编译器工程三个方向。团队规模刻意保持很小，因为 GEO 的问题大多是“把内容结构讲清楚”，而不是需要大规模人力去堆量的工作。</p>
+
+    <h2 id="method">方法</h2>
+    <p>我们把站点体检拆成可重复执行的三个环节：抓取、评分、修复。抓取阶段只读取原始 HTML，不渲染、不执行脚本，因此结果与大多数检索管线看到的内容一致。评分阶段使用固定规则表，每个检查项都有明确的通过条件与证据字段。修复阶段把失败项翻译成具体改动，改完以后用同一份规则复扫。整个过程不依赖模型判断，所以两次扫描之间的差异只可能来自站点本身的改动。</p>
+
+    <h2 id="open-source">开源计划</h2>
+    <p>规则表、fixture 站点与测试用例会以 MIT 协议开放。我们相信度量工具本身也应当可被审计：你可以读到每一条规则为什么这样定权重，也可以用一个你自己的站点复现同样的分数。对于希望内部落地的团队，我们提供一份迁移指南，说明如何把规则表接到自己的 CI 里。</p>
+
+    <h2 id="principles">工作原则</h2>
+    <p>我们对每一条规则都做两件事：先在 fixture 上验证它可以稳定复现，再在一个真实站点上确认它指出的问题确实是问题。规则一旦发布，权重和阈值就不再随个案调整，否则分数会变成可以谈判的东西。遇到规则与真实站点冲突时，我们优先修改规则，而不是给站点开例外，并把修改记录写进版本说明里。</p>
+
+    <h2 id="contact">联系</h2>
+    <p>合作、纠错或想贡献规则，都可以发邮件到 <a href="mailto:hello@northwind.example">hello@northwind.example</a>，或者从 <a href="{{ORIGIN}}/contact.html">联系页面</a> 找到更多方式。我们通常会在 2 个工作日内回复。</p>
+  </main>
+
+  <footer>
+    <p>© 2026 Northwind GEO Lab</p>
+  </footer>
+</body>
+</html>

@@ -1,0 +1,9 @@
+{
+  "headers": {
+    "strict-transport-security": "max-age=31536000; includeSubDomains",
+    "content-security-policy": "default-src 'self'; img-src 'self' data:",
+    "x-content-type-options": "nosniff",
+    "referrer-policy": "strict-origin-when-cross-origin",
+    "link": "</llms.txt>; rel=\"llms\", </sitemap.xml>; rel=\"sitemap\""
+  }
+}

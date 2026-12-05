@@ -27,7 +27,7 @@ test('CLI scan --json prints the pinned score and the full artifact', async () =
     const first = await exec(process.execPath, args, { cwd: ROOT });
     const second = await exec(process.execPath, args, { cwd: ROOT });
     const payload = JSON.parse(first.stdout);
-    assert.equal(payload.score.total, 76);
+    assert.equal(payload.score.total, 76.4);
     assert.equal(payload.score.grade, 'B');
     assert.equal(payload.scan.pages.length, 5);
     assert.equal(payload.scan.robots.found, true);
@@ -82,7 +82,7 @@ test('scan --save writes reports, fix-plan and history work, and diff compares r
     assert.match(first.stdout, /GEO 体检/);
 
     const latest = JSON.parse(await fs.readFile(path.join(cwd, '.dsh-geo/latest.json'), 'utf8'));
-    assert.equal(latest.score.total, 73);
+    assert.equal(latest.score.total, 73.4);
     assert.equal(latest.scan.stats.pages, 5);
     await fs.access(path.join(cwd, '.dsh-geo/report.md'));
 
@@ -98,8 +98,8 @@ test('scan --save writes reports, fix-plan and history work, and diff compares r
     assert.equal(history.length, 2);
 
     const diff = JSON.parse((await exec(process.execPath, [CLI, 'diff', history[1].path, history[0].path, '--json'], { cwd })).stdout);
-    assert.equal(diff.total.before, 73);
-    assert.equal(diff.total.after, 73);
+    assert.equal(diff.total.before, 73.4);
+    assert.equal(diff.total.after, 73.4);
     assert.ok(diff.dimensions.length === 5);
   } finally {
     await server.close();

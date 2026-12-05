@@ -13,12 +13,15 @@ import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
 
 const EXPECTED = {
   'good-static': { total: 100, grade: 'A+', pages: 5 },
-  'bad-spa': { total: 32.4, grade: 'F', pages: 1 },
-  'bad-robots': { total: 76, grade: 'B', pages: 5 },
+  'bad-spa': { total: 33.4, grade: 'F', pages: 1 },
+  'bad-robots': { total: 76.4, grade: 'B', pages: 5 },
   // Identical to good-static except for the entity graph: split @ids, a
   // person/company @id collision, work URLs in sameAs, a name the page never
   // shows. Everything else still passes, so the delta is attributable.
   'bad-entity': { total: 95.6, grade: 'A+', pages: 5 },
+  // Same as good-static except that the entry page opts out of snippets, which
+  // is how a site silently removes itself from AI answers.
+  'bad-preview': { total: 98.5, grade: 'A+', pages: 5 },
 };
 
 async function scanFixture(name, options = {}) {
@@ -38,13 +41,13 @@ test('fixture scores are pinned and reproducible', async () => {
     assert.equal(report.total, expected.total, `${name} total`);
     assert.equal(report.grade, expected.grade, `${name} grade`);
     assert.equal(scan.pages.length, expected.pages, `${name} page count`);
-    assert.equal(report.findings.length, 60, `${name} finding count`);
+    assert.equal(report.findings.length, 61, `${name} finding count`);
   }
 });
 
 test('good-static passes every rule and exposes the machine surfaces', async () => {
   const { scan, report } = await scanFixture('good-static');
-  assert.equal(report.counts.pass, 58);
+  assert.equal(report.counts.pass, 59);
   assert.equal(report.counts.fail, 0);
   assert.equal(report.counts.warn, 0);
   assert.ok(report.findings.every((finding) => finding.status === 'pass' || finding.status === 'skip'));
@@ -233,4 +236,52 @@ test('bad-entity isolates the four entity-graph rules', async () => {
     if (entityRules.has(finding.id)) continue;
     assert.ok(['pass', 'skip'].includes(finding.status), `${finding.id} should be pass/skip, was ${finding.status}`);
   }
+});
+
+test('bad-preview isolates the snippet-control gate', async () => {
+  const { report } = await scanFixture('bad-preview');
+  const status = new Map(report.findings.map((finding) => [finding.id, finding.status]));
+
+  assert.equal(status.get('disc.ai-preview-controls'), 'fail');
+  // The fixture is good-static plus a robots meta line, so nothing else may move.
+  for (const finding of report.findings) {
+    if (finding.id === 'disc.ai-preview-controls') continue;
+    assert.ok(['pass', 'skip'].includes(finding.status), `${finding.id} should be pass/skip, was ${finding.status}`);
+  }
+});
+
+test('snippet controls are read from meta, header and data-nosnippet', async () => {
+  const page = (head, body = '<main><h1>测试</h1><p>正文内容，用来检查展示控制。</p></main>') => `<!doctype html><html lang="zh"><head><title>展示控制测试</title>${head}</head><body>${body}</body></html>`;
+
+  async function statusFor(html, serverOptions = {}) {
+    const server = await startFixtureServer('bad-spa', {
+      routes: { '/': { body: html, type: 'text/html; charset=utf-8' } },
+      ...serverOptions,
+    });
+    try {
+      const scan = await scanSite(server.url('/'), { ...FIXTURE_SCAN_OPTIONS });
+      const report = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
+      return report.findings.find((finding) => finding.id === 'disc.ai-preview-controls');
+    } finally {
+      await server.close();
+    }
+  }
+
+  const clean = await statusFor(page('<meta name="robots" content="index, follow">'));
+  assert.equal(clean.status, 'pass');
+
+  const nosnippet = await statusFor(page('<meta name="robots" content="index, nosnippet">'));
+  assert.equal(nosnippet.status, 'fail');
+  assert.match(nosnippet.evidence, /nosnippet/);
+
+  const maxZero = await statusFor(page('<meta name="robots" content="index, max-snippet:0">'));
+  assert.equal(maxZero.status, 'fail');
+  assert.match(maxZero.evidence, /max-snippet:0/);
+
+  const header = await statusFor(page(''), { headers: { 'x-robots-tag': 'nosnippet' } });
+  assert.equal(header.status, 'fail');
+
+  const fragmented = await statusFor(page('', '<main><h1>测试</h1><p>正文。</p><div data-nosnippet>敏感段落</div></main>'));
+  assert.equal(fragmented.status, 'warn');
+  assert.match(fragmented.evidence, /data-nosnippet/);
 });

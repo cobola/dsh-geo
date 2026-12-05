@@ -20,6 +20,7 @@ const FIXTURES = [
   { name: 'bad-spa', total: '32.4', grade: 'F', pages: 1, note: '正文只在 JavaScript 里，抓取器看到空壳' },
   { name: 'bad-robots', total: '76.0', grade: 'B', pages: 5, note: '内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取' },
   { name: 'bad-entity', total: '95.6', grade: 'A+', pages: 5, note: '结构完好，只有实体图错误：@id 分裂、类型冲突、sameAs 混入作品、声明了页面上不存在的名字' },
+  { name: 'bad-preview', total: '98.5', grade: 'A+', pages: 5, note: '结构完好，但入口页 nosnippet + max-snippet:0 + data-nosnippet：自愿退出 AI 摘要' },
 ];
 
 function table() {

@@ -1,4 +1,4 @@
-# GEO 评分规则（geo-rubric@5）
+# GEO 评分规则（geo-rubric@6）
 
 本文件由 `scripts/gen-docs.mjs` 从 `lib/rules.js` 生成，请勿手工编辑。改规则后运行 `npm run docs`。
 
@@ -16,7 +16,7 @@
 
 改动成本与根因是工程判断，只影响修复清单的排序与分组，不参与任何评分。
 
-共 60 条规则，分归三个支柱：SEO 28 条、AEO 16 条、GEO 16 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
+共 61 条规则，分归三个支柱：SEO 28 条、AEO 16 条、GEO 17 条。支柱是同一批规则的第二个视图，不改变 Core 总分。每条规则的通过条件、证据格式与失败阈值都在 `lib/rules.js` 的 `evaluate()` 中，运行时会把证据写进报告（`findings[].evidence`），因此报告本身就能说明为什么得分。
 
 ### 可发现性（25 分）
 
@@ -30,6 +30,7 @@
 | `disc.sitemap-declared` | SEO | 2 | trivial | `sitemap` | sitemap 已声明 | 在 robots.txt 增加 Sitemap: <绝对 URL>，或在首页 <link rel="sitemap"> / Link 响应头中声明。 |
 | `disc.sitemap-covers-pages` | SEO | 2 | moderate | `sitemap` | sitemap 覆盖已抓取页面 | 把被内链或导航暴露的可索引页面全部写进 sitemap，移除已 404/重定向的旧 URL。 |
 | `disc.indexable` | SEO | 3 | trivial | `crawler-policy` | 入口页可索引 | 入口页返回 200；移除 meta robots 与 X-Robots-Tag 中的 noindex/nofollow。 |
+| `disc.ai-preview-controls` | GEO | 2 | trivial | `ai-preview` | AI 摘要不被展示控制挡住 | 如果希望内容进入 AI Overviews / AI Mode，正文页面不要使用 nosnippet、max-snippet:0 或整页 data-nosnippet：Google 只把「已索引且允许出 snippet」的页面当作生成式 AI 的输入。只对极少数敏感段落用 data-nosnippet 局部圈出，不要整页关闭。 |
 | `disc.canonical` | SEO | 2 | trivial | `metadata` | canonical 自指且为绝对地址 | 每个页面输出 <link rel="canonical" href="https://正式域名/该页路径">，与当前 URL 完全一致（含尾斜杠策略）。 |
 | `disc.internal-links` | SEO | 3 | moderate | `information-architecture` | 入口页内链充分 | 在入口页用真实 <a href> 链接导航到核心页面（≥5 个），避免只在 JavaScript 里跳转。 |
 | `seo.url-structure` | SEO | 2 | architectural | `information-architecture` | URL 结构可读 | 用短、含语义词的路径；避免大写、下划线、过长 query 串与深层嵌套（超过 4 层）。 |
@@ -113,6 +114,7 @@
 | `bad-spa` | 32.4 | F | 1 | 正文只在 JavaScript 里，抓取器看到空壳 |
 | `bad-robots` | 76.0 | B | 5 | 内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取 |
 | `bad-entity` | 95.6 | A+ | 5 | 结构完好，只有实体图错误：@id 分裂、类型冲突、sameAs 混入作品、声明了页面上不存在的名字 |
+| `bad-preview` | 98.5 | A+ | 5 | 结构完好，但入口页 nosnippet + max-snippet:0 + data-nosnippet：自愿退出 AI 摘要 |
 
 任何规则或 fixture 的改动都会让这些数字变化，测试会立即失败。要更新基线，必须先确认改动是**有意的**，再同时修改 fixture 与测试中的期望值。
 

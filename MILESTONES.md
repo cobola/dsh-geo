@@ -161,6 +161,28 @@ JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来�
 - 四条规则零网络、零模型调用，同一 fixture 两次评分逐字节一致；
 - 分数变化归因清楚：新增 7 分权重全部落在 trust 维度，`geo-rubric@5` 标记这次变更。
 
+### M4 — 0.17.0 「AI 摘要的展示边界：站点有没有把自己挡在答案之外」
+
+**用户目标**：Google 官方说生成式 AI 功能的门槛是「已索引 + 允许出 snippet」。一个站点如果给
+正文加了 `nosnippet`、`max-snippet:0` 或整页 `data-nosnippet`，它仍然能被索引、仍然有排名，
+但**不会出现在 AI Overviews / AI Mode 的输入里**——这类问题现有规则完全看不见。
+
+范围：
+
+| 内容 | 状态 |
+|---|---|
+| `disc.ai-preview-controls`：读 meta robots 与 `X-Robots-Tag` 的 `nosnippet` / `max-snippet:0` | 已完成 |
+| `data-nosnippet` 出现时给 warn（局部保护合理，整页关闭不合理） | 已完成 |
+| `noindex` 时 skip，交给 `disc.indexable` | 已完成 |
+| `bad-preview` fixture：good-static 加一行 robots meta，只坏这一处 | 已完成 |
+| 文档：`docs/OFFICIAL-GUIDANCE.md` 记录官方依据与判定边界 | 已完成 |
+
+验收：
+
+- `good-static` 仍 100；`bad-preview` 只有这一条 fail，其余规则 pass/skip（测试锁定）；
+- meta、header、`data-nosnippet` 三种来源都有测试覆盖；
+- rubric `geo-rubric@6`，规则总数 61。
+
 ### 明确不做：独立 skill
 
 曾考虑把「怎么解释分数、按目标给建议」写成 skill 并安装到多个 agent 的 skill 目录。不做，理由：

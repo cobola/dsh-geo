@@ -30,7 +30,7 @@ test('runCi audits, writes reports and passes with no gate configured', async ()
       jsonFile: 'geo-report/audit.json',
     });
     assert.equal(result.exitCode, 0);
-    assert.equal(result.total, 73);
+    assert.equal(result.total, 73.4);
     assert.equal(result.baselineStatus, 'missing');
     assert.equal(result.diff, null);
     assert.match(result.summary, /Readiness signal only/);
@@ -41,7 +41,7 @@ test('runCi audits, writes reports and passes with no gate configured', async ()
     assert.match(summary, /No baseline file supplied/);
 
     const audit = JSON.parse(await fs.readFile(path.join(cwd, 'geo-report/audit.json'), 'utf8'));
-    assert.equal(audit.score.total, 73);
+    assert.equal(audit.score.total, 73.4);
     assert.equal(audit.scan.stats.pages, 5);
     assert.ok(audit.plan.actions.length > 0);
   } finally {

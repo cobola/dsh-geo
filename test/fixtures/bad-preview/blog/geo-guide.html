@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>GEO 评分方法：五维规则、证据与复扫验证</title>
+  <meta name="description" content="完整拆解 GEO 五维评分规则：每一条检查项如何取证、权重如何归一化、怎样用同一份扫描数据复现分数，以及修复后如何验证变化。">
+  <meta name="author" content="林知远">
+  <link rel="canonical" href="{{ORIGIN}}/blog/geo-guide.html">
+  <link rel="alternate" type="application/rss+xml" title="Northwind 更新" href="{{ORIGIN}}/feed.xml">
+  <meta property="og:title" content="GEO 评分方法：五维规则、证据与复扫验证">
+  <meta property="og:description" content="每一条检查项如何取证、权重如何归一化。">
+  <meta property="og:image" content="{{ORIGIN}}/assets/og-cover.png">
+  <meta property="article:published_time" content="2025-11-02T10:00:00+08:00">
+  <meta property="article:modified_time" content="2026-03-18T09:00:00+08:00">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "Article",
+    "headline": "GEO 评分方法：五维规则、证据与复扫验证",
+    "url": "{{ORIGIN}}/blog/geo-guide.html",
+    "datePublished": "2025-11-02",
+    "dateModified": "2026-03-18",
+    "author": {
+      "@type": "Person",
+      "name": "林知远",
+      "url": "{{ORIGIN}}/about.html"
+    },
+    "publisher": {
+      "@type": "Organization",
+      "name": "Northwind GEO Lab",
+      "url": "{{ORIGIN}}/"
+    }
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "FAQPage",
+    "mainEntity": [
+      {
+        "@type": "Question",
+        "name": "GEO 评分为什么不交给 LLM？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "因为评分必须可复现。同一份 HTML 与 robots.txt 在固定规则下应得到同一个分数，而模型输出会随上下文波动，无法作为回归基线。"
+        }
+      },
+      {
+        "@type": "Question",
+        "name": "多久复扫一次比较合适？",
+        "acceptedAnswer": {
+          "@type": "Answer",
+          "text": "每次结构性改动后立即复扫，另外每周一次定时扫描。只比较总分没有意义，要按维度看变化，确认改动击中的是预期的那一类问题。"
+        }
+      }
+    ]
+  }
+  </script>
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "BreadcrumbList",
+    "itemListElement": [
+      {"@type": "ListItem", "position": 1, "name": "首页", "item": "{{ORIGIN}}/"},
+      {"@type": "ListItem", "position": 2, "name": "GEO 评分方法", "item": "{{ORIGIN}}/blog/geo-guide.html"}
+    ]
+  }
+  </script>
+</head>
+<body>
+  <header>
+    <nav aria-label="主导航">
+      <a href="{{ORIGIN}}/">首页</a>
+      <a href="{{ORIGIN}}/about.html">关于我们</a>
+      <a href="{{ORIGIN}}/blog/geo-guide.html">GEO 评分方法</a>
+      <a href="{{ORIGIN}}/contact.html">联系我们</a>
+      <a href="{{ORIGIN}}/privacy.html">隐私政策</a>
+    </nav>
+  </header>
+
+  <main>
+    <article>
+      <h1>GEO 评分方法：五维规则、证据与复扫验证</h1>
+      <p class="byline">作者：林知远，2026 年 3 月 18 日更新</p>
+
+      <h2 id="philosophy">评分的第一原则是可复现</h2>
+      <p>如果一个分数不能复现，它就不能用来指导修复。因此扫描器只抓取原始 HTML，评分器只读扫描产物，两者之间没有隐藏状态。唯一的外部输入是参考时间，它只影响时效性检查。这样，站点改动与分数变化之间就建立了可验证的因果关系，回归测试也才有意义。</p>
+
+      <h2 id="evidence">每条检查项都要留下证据</h2>
+      <p>规则执行时返回三元组：状态、证据、修复建议。状态只有通过、部分通过、失败、不适用四种。证据是一段可以直接贴进工单的文字，例如“入口页 6 个内链，已抓到 4 个下级页面”。修复建议必须能落到具体文件，不接受“优化内容质量”这种无法执行的表述。</p>
+
+      <h3 id="weights">权重与归一化</h3>
+      <p>每个维度内部的检查项权重相加并不需要等于 100，评分器会用“已获得权重 ÷ 适用权重”归一化，因此增删规则不会意外改变其它维度的量纲。不适用项会从分母移除，避免因为站点没有图片而被扣分。</p>
+
+      <h2 id="rescan">复扫时看什么</h2>
+      <p>复扫不要只看总分。先看五个维度里哪一个动了，再看具体检查项的证据是否变化，最后确认没有引入新的失败项。我们在 18 个月里积累了 40 多次复扫记录，最常见的问题是修好了可解析性，却在同时把 canonical 改错，导致可发现性下降。分维度对比能立刻暴露这类副作用。</p>
+
+      <ol>
+        <li>保存修复前的 artifact，作为对照。</li>
+        <li>只改一类问题，避免多个变量同时变化。</li>
+        <li>复扫后按维度比较，并检查新增失败项。</li>
+      </ol>
+
+      <h2 id="faq">常见问题</h2>
+      <h3 id="faq-llm">为什么不让 LLM 打分？</h3>
+      <p>因为评分要作为回归基线。模型的判断会随提示词与上下文漂移，同一个站点两次可能得到不同结论。LLM 更适合在修复阶段解释“这条失败意味着什么”，而不是决定分数。</p>
+
+      <h3 id="faq-frequency">多久复扫一次？</h3>
+      <p>结构性改动后立即复扫，另外每周一次定时扫描。频率不是关键，关键是每次复扫都能对应到一组明确的改动，否则分数波动无法归因。对内容型站点，月度复扫通常已经足够。</p>
+    </article>
+  </main>
+
+  <footer>
+    <p>© 2026 Northwind GEO Lab。<a href="{{ORIGIN}}/contact.html">联系我们</a></p>
+  </footer>
+</body>
+</html>

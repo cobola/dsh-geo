@@ -11,7 +11,7 @@
 | 官方文档 | 我们对应的规则 | 结论 |
 |---|---|---|
 | [Google：为生成式 AI 功能优化网站](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | 全部 SEO 基础规则 | **一致**：AI Overviews / AI Mode 没有额外要求，门槛是「已索引 + 可出 snippet」 |
-| [Google：AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) | 暂无 | **缺口**：`nosnippet` / `data-nosnippet` / `max-snippet` 会把内容从 AI 摘要输入里移除，我们采集了 `dataNosnippetCount` 却没有规则用它 |
+| [Google：AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) | `disc.ai-preview-controls` | **已补齐（0.17.0）**：`nosnippet` / `data-nosnippet` / `max-snippet` 会把内容从 AI 摘要输入里移除 |
 | [Google SEO 入门指南](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) | 可发现性 / 可解析性大部分规则 | **一致**：规则本来就以它为底 |
 | [OpenAI Crawlers](https://developers.openai.com/api/docs/bots) | `disc.ai-crawler-policy` | **已修正**：`ChatGPT-User` 不是搜索爬虫 |
 | [Anthropic：爬虫说明](https://support.claude.com/en/articles/8896518) | `disc.ai-crawler-policy` | **已修正**：补上 `Claude-SearchBot`、`Claude-User` |
@@ -113,6 +113,13 @@ Google-Extended 是**独立产品 token**，管理的是内容是否用于「Goo
 - README「已知边界」：补 WAF / IP 层不可见；
 - 本文件：逐条对应到规则。
 
-## 候选改动（未做，需要决策）
+## M4 做了什么（0.17.0）
 
-- `disc.ai-preview-controls`：用已有的 `dataNosnippetCount` 与 `robotsMeta` 判断站点是否用 `nosnippet` / `max-snippet:0` / 大范围 `data-nosnippet` 把自己挡在 AI 摘要之外。这是官方文档里少数**真正可机检**的 AI 相关控制项，但会新增规则、改变分数，按里程碑处理。
+`disc.ai-preview-controls`（可发现性，权重 2，根因 `ai-preview`）已经落地：
+
+- `nosnippet` 或 `max-snippet:0`（来自 `<meta name="robots">` 或 `X-Robots-Tag`）判 fail：
+  页面明确要求不展示摘要，Google 的生成式 AI 功能拿不到正文输入；
+- 正文里出现 `data-nosnippet` 判 warn：局部保护敏感段落是合理的，覆盖正文主体才有问题；
+- 页面本身 `noindex` 时 `skip`：先解决索引问题，展示控制不单独计分。
+
+这仍是「声明层」判断：工具看不到 Google 是否真的因此把页面排除，只验证站点自己给出的控制项。

@@ -28,7 +28,7 @@ test('Baidu profile scores fixtures without changing the Core total', async () =
   assert.match(baidu.limitation, /未公开/, 'profile states what Baidu has not published');
 
   const spa = await audit('bad-spa');
-  assert.equal(spa.total, 32.4, 'Core total is unaffected by platform profiles');
+  assert.equal(spa.total, 33.4, 'Core total is unaffected by platform profiles');
   const spaBaidu = spa.platforms.find((platform) => platform.id === 'baidu');
   assert.ok(spaBaidu.actions.some((action) => action.id === 'baidu.server-rendered-content'));
 });
@@ -91,7 +91,7 @@ test('Bing profile scores fixtures without changing the Core total', async () =>
   assert.ok(bing.sources.some((url) => url.includes('bing.com')));
 
   const spa = await audit('bad-spa');
-  assert.equal(spa.total, 32.4);
+  assert.equal(spa.total, 33.4);
   const spaBing = spa.platforms.find((platform) => platform.id === 'bing');
   assert.equal(spaBing.total, 75);
   assert.ok(spaBing.actions.some((action) => action.id === 'bing.sitemap'));
