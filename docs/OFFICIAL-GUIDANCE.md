@@ -11,7 +11,7 @@
 | 官方文档 | 我们对应的规则 | 结论 |
 |---|---|---|
 | [Google：为生成式 AI 功能优化网站](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | 全部 SEO 基础规则 | **一致**：AI Overviews / AI Mode 没有额外要求，门槛是「已索引 + 可出 snippet」 |
-| [Google：AI features and your website](https://developers.google.com/search/docs/appearance/ai-features) | `disc.ai-preview-controls` | **已补齐（0.17.0）**：`nosnippet` / `data-nosnippet` / `max-snippet` 会把内容从 AI 摘要输入里移除 |
+| [Google：AI features and your website](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | `disc.ai-preview-controls` | **已补齐（0.17.0）**：`nosnippet` / `data-nosnippet` / `max-snippet` 会把内容从 AI 摘要输入里移除；另有一道**站点级**开关在 Search Console，工具看不到 |
 | [Google SEO 入门指南](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) | 可发现性 / 可解析性大部分规则 | **一致**：规则本来就以它为底 |
 | [OpenAI Crawlers](https://developers.openai.com/api/docs/bots) | `disc.ai-crawler-policy` | **已修正**：`ChatGPT-User` 不是搜索爬虫 |
 | [Anthropic：爬虫说明](https://support.claude.com/en/articles/8896518) | `disc.ai-crawler-policy` | **已修正**：补上 `Claude-SearchBot`、`Claude-User` |
@@ -24,7 +24,8 @@
 
 官方原文的要点（见 [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)）：
 
-- 出现在 AI Overviews / AI Mode 的**唯一门槛**是：页面已被索引，且允许以 snippet 形式展示；
+- 出现在 AI Overviews / AI Mode 的门槛是：页面已被索引、允许以 snippet 形式展示，**且站点在
+  Search Console 的「生成式 AI」控件里没有被排除**（后者是站点级开关，工具读不到）；
 - 没有额外要求，也没有「特殊的 AI 优化」；不需要新的机器可读文件、不需要专门的 schema；
 - 限制展示的控制项会**同时限制 AI 摘要的输入**：`noindex`、`nosnippet`、`max-snippet`、`data-nosnippet`；
 - AI Overviews 属于 Google Search 服务，由普通 Search 索引与 snippet 资格门控。
@@ -36,7 +37,7 @@
 
 ### `Google-Extended` 的准确含义
 
-Google-Extended 是**独立产品 token**，管理的是内容是否用于「Google 搜索之外」的生成式 AI 产品：训练未来的基础模型，以及为 Gemini / Vertex AI 提供 grounding。
+Google-Extended 是**独立产品 token，不是爬虫**（Google 明确说过它不会跑一个独立的 Google-Extended 爬虫）：它管理的是内容是否用于「Google 搜索之外」的生成式 AI 产品——训练未来的基础模型，以及为 Gemini / Vertex AI 提供 grounding。
 它**不影响** Search 与 AI Overviews，也不是排名信号（见 [Google-Extended 文档](https://developers.google.com/crawling/docs/google-extended)）。
 
 所以 robots.txt 里拒绝 `Google-Extended` 是训练决策，不应被读成「放弃 AI 搜索可见性」。
@@ -61,8 +62,8 @@ Google-Extended 是**独立产品 token**，管理的是内容是否用于「Goo
 | UA | 用途 | 关掉会怎样 |
 |---|---|---|
 | `ClaudeBot` | 训练 | 内容排除出训练数据集 |
-| `Claude-SearchBot` | 搜索索引质量 | 降低在搜索回答中的可见性与准确性 |
-| `Claude-User` | 用户提问时的访问 | 可能降低「用户主动搜索」场景的可见性 |
+| `Claude-SearchBot` | 搜索索引质量 | 官方措辞是「may reduce」，可能降低可见性与准确性 |
+| `Claude-User` | 用户提问时的访问 | 可能降低「用户主动搜索」场景的可见性；**它遵循 robots.txt**，Disallow 就是官方给出的退出方式 |
 
 补充事实：
 
@@ -80,6 +81,9 @@ Google-Extended 是**独立产品 token**，管理的是内容是否用于「Goo
 |---|---|---|
 | `PerplexityBot` | 搜索索引（不用于训练） | 不被 Perplexity 搜索引用 |
 | `Perplexity-User` | 用户提问时的访问 | 官方明说「通常忽略 robots.txt」，因此 Disallow 基本无效 |
+
+同理，OpenAI 对 `ChatGPT-User` 的措辞是「robots.txt 规则**可能**不适用」，不是「忽略」。三个 fetcher
+的行为各不相同，所以工具在证据里逐个引用，不套一句统一说法。
 
 官方还给出 WAF（Cloudflare / AWS）放行配置与 IP 段来源，并说明改动约 24 小时生效。这些是运维动作，静态 HTML 无法验证，只在文案里提示。
 
@@ -112,6 +116,22 @@ Google-Extended 是**独立产品 token**，管理的是内容是否用于「Goo
 - `docs/GOOGLE.md`：补「AI 功能门槛是索引 + snippet 资格」与 snippet 控制项；
 - README「已知边界」：补 WAF / IP 层不可见；
 - 本文件：逐条对应到规则。
+
+## Apple：Applebot 决定 Apple 搜索，Applebot-Extended 才是训练开关
+
+来自 [About Applebot](https://support.apple.com/en-us/119829)：
+
+- `Applebot` 是搜索爬虫，数据用于 Spotlight、Siri、Safari 等 Apple 搜索场景；
+- `Applebot-Extended` 是 token，**不抓页面**，只决定 Apple 如何使用 Applebot 已抓到的内容训练模型，
+  Apple 明确说它「不参与搜索排名」；
+- Applebot 有一条特殊回退：robots.txt 没写 Applebot 但写了 Googlebot 时，Applebot 会**跟随 Googlebot 规则**。
+  所以封 Googlebot 也会把站点从 Apple 搜索里拿掉——这条写进了 Googlebot 规则的证据。
+
+## OpenAI / Anthropic / Perplexity 之外的用途未公开爬虫
+
+`CCBot` 与 `ByteSpider` 的运营方都没有公开说明数据是否用于模型训练，`anthropic-ai` 这个 token
+在 Anthropic 当前文档里已不再出现。工具把它们归为 `unspecified`：只报告站点拦了它们，**不宣称**
+它们是「训练爬虫」。
 
 ## M4 做了什么（0.17.0）
 

@@ -174,7 +174,7 @@ JSON-LD 的 name 页面上根本找不到      → schema 是从别的站抄来�
 | `disc.ai-preview-controls`：读 meta robots 与 `X-Robots-Tag` 的 `nosnippet` / `max-snippet:0` | 已完成 |
 | `data-nosnippet` 出现时给 warn（局部保护合理，整页关闭不合理） | 已完成 |
 | `noindex` 时 skip，交给 `disc.indexable` | 已完成 |
-| `bad-preview` fixture：good-static 加一行 robots meta，只坏这一处 | 已完成 |
+| `bad-preview` fixture：good-static 加 robots meta 与一处 data-nosnippet，只坏这一处 | 已完成 |
 | 文档：`docs/OFFICIAL-GUIDANCE.md` 记录官方依据与判定边界 | 已完成 |
 
 验收：

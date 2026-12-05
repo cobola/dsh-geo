@@ -15,10 +15,10 @@ import { DIMENSIONS, RUBRIC_VERSION, RULES } from '../lib/rules.js';
 const HERE = path.dirname(fileURLToPath(import.meta.url));
 const OUTPUT = path.join(HERE, '..', 'docs', 'RULES.md');
 
-const FIXTURES = [
+export const FIXTURES = [
   { name: 'good-static', total: '100.0', grade: 'A+', pages: 5, note: '五维全部通过，用来证明满分可达' },
-  { name: 'bad-spa', total: '32.4', grade: 'F', pages: 1, note: '正文只在 JavaScript 里，抓取器看到空壳' },
-  { name: 'bad-robots', total: '76.0', grade: 'B', pages: 5, note: '内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取' },
+  { name: 'bad-spa', total: '33.4', grade: 'F', pages: 1, note: '正文只在 JavaScript 里，抓取器看到空壳' },
+  { name: 'bad-robots', total: '76.4', grade: 'B', pages: 5, note: '内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取' },
   { name: 'bad-entity', total: '95.6', grade: 'A+', pages: 5, note: '结构完好，只有实体图错误：@id 分裂、类型冲突、sameAs 混入作品、声明了页面上不存在的名字' },
   { name: 'bad-preview', total: '98.5', grade: 'A+', pages: 5, note: '结构完好，但入口页 nosnippet + max-snippet:0 + data-nosnippet：自愿退出 AI 摘要' },
 ];
@@ -62,7 +62,7 @@ export function renderRulesDoc() {
 ${table()}
 ## 3. fixture 与基线分数
 
-三个 fixture 在固定参考时间 \`2026-06-15T00:00:00Z\` 下的基线分数由 \`test/fixtures.test.js\` 锁定：
+每个 fixture 在固定参考时间 \`2026-06-15T00:00:00Z\` 下的基线分数由 \`test/fixtures.test.js\` 锁定：
 
 | fixture | 总分 | 等级 | 页数 | 说明 |
 |---|---|---|---|---|

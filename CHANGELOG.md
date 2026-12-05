@@ -12,13 +12,31 @@
   - `nosnippet` / `max-snippet:0`（meta robots 或 `X-Robots-Tag`）→ fail；
   - 正文出现 `data-nosnippet` → warn（局部保护敏感段落是合理的）；
   - 页面 `noindex` → skip，交给 `disc.indexable` 先处理索引问题。
-- `bad-preview` fixture：与 `good-static` 只差一行 robots meta，用来证明该规则独立生效。
+- `bad-preview` fixture：在 `good-static` 上只加两处改动（robots meta 与一处 data-nosnippet），
+  用来证明该规则独立生效、其余规则不受影响。
 - `docs/OFFICIAL-GUIDANCE.md` 记录规则与官方文档的对应关系。
+
+### Fixed
+
+- 按官方文档复核爬虫表（13 → 14 个）：
+  - 补 `Applebot`（Apple 搜索，Spotlight/Siri/Safari）；`Applebot-Extended` 仍是训练 token；
+  - `Claude-User` 的说明纠正为「遵循 robots.txt，Disallow 是官方退出方式」——此前和
+    `Perplexity-User` 共用「通常不遵循」的说法，是错的；
+  - `ChatGPT-User` 的措辞改为官方的「robots.txt 规则**可能**不适用」，不再说成「忽略」；
+  - `CCBot`、`ByteSpider`、旧 token `anthropic-ai` 归为 `unspecified`：运营方未公开用途或已不再
+    文档化，工具只报告、不宣称它们是训练爬虫；
+  - 「约 24 小时生效」限定为 OpenAI / Perplexity / Google（Anthropic、Apple 未公布时间）。
+- 修复 `*` 组回退：站点没点名某个爬虫时，此前一律当作「可达」，即使 `*` 组是 `Disallow: /`。
+  现在按 `isAllowed` 计算**有效访问**，`*` 封全站时未点名的搜索爬虫会被正确判为被阻止。
+- 修复 robots `none` 指令：`none` 是 `noindex, nofollow` 的官方简写，此前既没被判为不可索引，
+  也没让展示控制规则跳过。
+- Googlebot 规则补一条证据：Applebot 未单独声明时跟随 Googlebot 规则，封 Googlebot 会连带
+  影响 Apple 搜索。
 
 ### Changed
 
-- 规则总数 60 → 61，rubric 升到 `geo-rubric@6`；新增权重落在可发现性维度，fixture 基线分数
-  随之更新（`bad-spa` 32.4 → 33.4、`bad-robots` 76 → 76.4，均为分母变化）。
+- 规则总数 60 → 61，rubric 升到 `geo-rubric@6`；新增权重落在可发现性维度：新增规则在旧 fixture 上是**通过**，分母与分子同时变大，基线分数随之更新
+  （`bad-spa` 32.4 → 33.4、`bad-robots` 76 → 76.4）。
 
 ### Notes
 

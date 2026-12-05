@@ -362,6 +362,7 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
             'User-agent: OAI-SearchBot', 'Disallow: /', '',
             'User-agent: Claude-SearchBot', 'Disallow: /', '',
             'User-agent: PerplexityBot', 'Disallow: /', '',
+            'User-agent: Applebot', 'Disallow: /', '',
             'User-agent: Chatgpt-User', 'Disallow: /', '',
             'User-agent: Perplexity-User', 'Disallow: /', '',
             'User-agent: *', 'Allow: /', '',
@@ -400,8 +401,33 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
       const artifact3 = await scan.scanSite(fetchers.url('/'), { ...FIXTURE_SCAN_OPTIONS, now: new Date(NOW) });
       const report3 = score.scoreScan(artifact3, { now: new Date(NOW) });
       const finding3 = report3.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
+      // A blanket `*` Disallow blocks every crawler the site does not name, even
+      // when one search crawler is explicitly allowed. This used to read as a
+      // pass because "unmentioned" was treated as "reachable".
+      const starBlocked = await startFixtureServer('bad-spa', {
+        routes: {
+          '/robots.txt': {
+            body: ['User-agent: *', 'Disallow: /', '', 'User-agent: OAI-SearchBot', 'Allow: /', ''].join('\n'),
+          },
+        },
+      });
+      try {
+        const artifact4 = await scan.scanSite(starBlocked.url('/'), { ...FIXTURE_SCAN_OPTIONS, now: new Date(NOW) });
+        const report4 = score.scoreScan(artifact4, { now: new Date(NOW) });
+        const finding4 = report4.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
+        assert.equal(finding4.status, 'warn');
+        assert.match(finding4.evidence, /搜索爬虫被部分阻止/);
+        assert.match(finding4.evidence, /claude-searchbot/);
+        assert.match(finding4.evidence, /applebot/);
+      } finally {
+        await starBlocked.close();
+      }
+
       assert.equal(finding3.status, 'pass');
       assert.match(finding3.evidence, /用户触发型 fetcher/);
+      // Vendor behavior differs per agent and the evidence must say which is which.
+      assert.match(finding3.evidence, /claude-user（遵循 robots\.txt/);
+      assert.match(finding3.evidence, /perplexity-user（官方称通常忽略 robots\.txt/);
     } finally {
       await fetchers.close();
     }

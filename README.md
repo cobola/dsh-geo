@@ -368,6 +368,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 
 - **只读原始 HTML**：不执行 JavaScript，这是与检索管线对齐的设计；它不测渲染后的 DOM、Core Web Vitals、搜索排名、流量或真实 AI 引用。
 - **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
+- **看不到站点级开关**：Google 在 Search Console 里有一个「生成式 AI」控件，决定内容是否被用于 Google 搜索里的生成式 AI；这是后台设置，工具只读站点 HTML，判断不了。
 - **只读 robots.txt，看不到 WAF/CDN 层的拦截**：如果 Cloudflare、AWS WAF 或 Bot Fight Mode 在边缘挡住 AI 爬虫，站点自己的 robots.txt 仍然「允许」；工具只能判断声明，判断不了实际是否放行（Perplexity 与 Anthropic 的文档都给出 IP 段与 WAF 放行方法，需自行核对）。
 - **不查你的实体在别人那里**：不查询 Google Knowledge Graph 或 Wikidata 是否存在该实体，不检查 LinkedIn、GitHub、Crunchbase 等档案是否反向链接你，也不问 ChatGPT/Perplexity「这是谁」。这些需要外部数据且随时变化，工具只读你自己站点返回的 HTML；`sameAs` 只验证声明本身是否规范，不代表外部档案已创建或已指向你。
 - **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@6`，排序另有 `sort@2`。

@@ -13,7 +13,10 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 import { promisify } from 'node:util';
 
 import { FetchError, createTransport, decodeBody, isBlockedAddress, validateDestination } from '../lib/fetch.js';
-import { aiCrawlerPolicy, blocksEverything, crawlDelayMs, isAllowed, parseRobots } from '../lib/robots.js';
+import {
+  AI_CRAWLER_BEHAVIOR, AI_CRAWLER_ROLE, AI_CRAWLERS, aiCrawlerPolicy, blocksEverything, crawlDelayMs, isAllowed,
+  parseRobots,
+} from '../lib/robots.js';
 import { startFixtureServer } from './fixtures/server.js';
 
 const exec = promisify(execFile);
@@ -252,4 +255,33 @@ test('body decoding honours header charset, BOM and <meta charset>', () => {
   assert.equal(decodeBody(Buffer.from([0xef, 0xbb, 0xbf, 0x68, 0x65, 0x6c, 0x6c, 0x6f]), 'text/plain'), 'hello');
   const utf16 = Buffer.concat([Buffer.from([0xff, 0xfe]), Buffer.from('你好', 'utf16le')]);
   assert.equal(decodeBody(utf16, 'text/html'), '你好');
+});
+
+test('every audited AI crawler carries a documented role, with no silent gaps', () => {
+  for (const agent of AI_CRAWLERS) {
+    assert.ok(AI_CRAWLER_ROLE[agent], `${agent} has no role and would be silently ignored`);
+    assert.ok(
+      ['search', 'training', 'fetcher', 'unspecified'].includes(AI_CRAWLER_ROLE[agent]),
+      `${agent} has an unknown role: ${AI_CRAWLER_ROLE[agent]}`,
+    );
+  }
+  for (const agent of Object.keys(AI_CRAWLER_BEHAVIOR)) {
+    assert.ok(AI_CRAWLERS.includes(agent), `behavior note for an unaudited agent: ${agent}`);
+  }
+  // Apple's plain crawler powers Spotlight/Siri/Safari search; only the
+  // -Extended token is a training signal.
+  assert.equal(AI_CRAWLER_ROLE.applebot, 'search');
+  assert.equal(AI_CRAWLER_ROLE['applebot-extended'], 'training');
+});
+
+test('unnamed crawlers inherit the * group, including a blanket Disallow', () => {
+  const blanket = aiCrawlerPolicy(parseRobots('User-agent: *\nDisallow: /\n'), '/');
+  assert.ok(blanket.every((entry) => entry.status === 'unmentioned'));
+  assert.ok(blanket.every((entry) => entry.allowed === false), 'a blanket Disallow blocks unnamed crawlers too');
+
+  const partial = parseRobots('User-agent: *\nDisallow: /\n\nUser-agent: OAI-SearchBot\nAllow: /');
+  const byAgent = new Map(aiCrawlerPolicy(partial, '/').map((entry) => [entry.agent, entry]));
+  assert.equal(byAgent.get('oai-searchbot').allowed, true, 'the named allow applies');
+  assert.equal(byAgent.get('claude-searchbot').allowed, false, 'the * group still denies the rest');
+  assert.equal(byAgent.get('applebot').allowed, false);
 });

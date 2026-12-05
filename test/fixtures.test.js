@@ -10,6 +10,7 @@ import test from 'node:test';
 import { isSameSiteRedirect, scanSite } from '../lib/scan.js';
 import { scoreScan } from '../lib/score.js';
 import { FIXTURE_SCAN_OPTIONS, startFixtureServer } from './fixtures/server.js';
+import { FIXTURES } from '../scripts/gen-docs.mjs';
 
 const EXPECTED = {
   'good-static': { total: 100, grade: 'A+', pages: 5 },
@@ -34,6 +35,21 @@ async function scanFixture(name, options = {}) {
     await server.close();
   }
 }
+
+test('the generated rule doc lists the same fixture baselines as the tests', () => {
+  // Two files hold fixture numbers: this test's EXPECTED and the doc generator's
+  // FIXTURES. They drifted once (docs said 32.4 while the suite pinned 33.4) and
+  // the doc-sync test could not see it, because it compares generator output to
+  // generator output. Reconcile the two sources here.
+  assert.equal(FIXTURES.length, Object.keys(EXPECTED).length);
+  for (const fixture of FIXTURES) {
+    const expected = EXPECTED[fixture.name];
+    assert.ok(expected, `generated doc lists an untested fixture: ${fixture.name}`);
+    assert.equal(Number(fixture.total), expected.total, `${fixture.name} total in docs/RULES.md`);
+    assert.equal(fixture.grade, expected.grade, `${fixture.name} grade in docs/RULES.md`);
+    assert.equal(fixture.pages, expected.pages, `${fixture.name} page count in docs/RULES.md`);
+  }
+});
 
 test('fixture scores are pinned and reproducible', async () => {
   for (const [name, expected] of Object.entries(EXPECTED)) {
@@ -284,4 +300,57 @@ test('snippet controls are read from meta, header and data-nosnippet', async () 
   const fragmented = await statusFor(page('', '<main><h1>测试</h1><p>正文。</p><div data-nosnippet>敏感段落</div></main>'));
   assert.equal(fragmented.status, 'warn');
   assert.match(fragmented.evidence, /data-nosnippet/);
+});
+
+test('robots and snippet controls are read the way Google reads them', async () => {
+  const page = (head, bodyAttrs = '', inner = '<main><h1>测试</h1><p>正文内容，用来检查展示控制。</p></main>') => `<!doctype html><html lang="zh"><head><title>展示控制测试</title>${head}</head><body${bodyAttrs}>${inner}</body></html>`;
+
+  async function findingsFor(html, serverOptions = {}) {
+    const server = await startFixtureServer('bad-spa', {
+      routes: { '/': { body: html, type: 'text/html; charset=utf-8' } },
+      ...serverOptions,
+    });
+    try {
+      const scan = await scanSite(server.url('/'), { ...FIXTURE_SCAN_OPTIONS });
+      const report = scoreScan(scan, { now: FIXTURE_SCAN_OPTIONS.now });
+      return {
+        preview: report.findings.find((finding) => finding.id === 'disc.ai-preview-controls'),
+        indexable: report.findings.find((finding) => finding.id === 'disc.indexable'),
+      };
+    } finally {
+      await server.close();
+    }
+  }
+
+  // `none` is the documented shorthand for noindex, nofollow.
+  const none = await findingsFor(page('<meta name="robots" content="none">'));
+  assert.equal(none.indexable.status, 'fail');
+  assert.equal(none.preview.status, 'skip', 'an unindexable page is not a snippet-control defect');
+
+  // The googlebot meta is the most specific control for Google.
+  const googlebotMeta = await findingsFor(page('<meta name="googlebot" content="index, nosnippet">'));
+  assert.equal(googlebotMeta.preview.status, 'fail');
+  assert.match(googlebotMeta.preview.evidence, /nosnippet/);
+
+  // Several robots tags: the most restrictive wins, so the first must not mask
+  // a later one.
+  const duplicated = await findingsFor(page('<meta name="robots" content="index, follow"><meta name="robots" content="nosnippet">'));
+  assert.equal(duplicated.preview.status, 'fail');
+
+  // A directive scoped to another crawler is not a Google directive.
+  const scoped = await findingsFor(page(''), { headers: { 'x-robots-tag': 'bingbot: nosnippet, bingbot: noindex' } });
+  assert.equal(scoped.preview.status, 'pass');
+  assert.equal(scoped.indexable.status, 'pass');
+
+  const scopedGoogle = await findingsFor(page(''), { headers: { 'x-robots-tag': 'googlebot: nosnippet' } });
+  assert.equal(scopedGoogle.preview.status, 'fail');
+
+  // -1 means no limit, not zero.
+  const unlimited = await findingsFor(page('<meta name="robots" content="index, max-snippet:-1">'));
+  assert.equal(unlimited.preview.status, 'pass');
+
+  // Marking the whole body is a page-wide opt-out, graded like nosnippet.
+  const wholeBody = await findingsFor(page('', ' data-nosnippet'));
+  assert.equal(wholeBody.preview.status, 'fail');
+  assert.match(wholeBody.preview.evidence, /data-nosnippet 覆盖/);
 });

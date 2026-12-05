@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|---|
 | `disc.robots-present` | SEO | 3 | trivial | `crawler-policy` | robots.txt 可访问 | 在站点根目录发布 robots.txt，声明 Sitemap 与 AI 爬虫策略；返回 200 且为纯文本。 |
 | `disc.robots-not-blocking-site` | SEO | 4 | trivial | `crawler-policy` | robots.txt 未封禁站点 | 删掉对 Disallow: / 的全局封禁；只对确实需要保密的路径单独设置规则。 |
-| `disc.ai-crawler-policy` | GEO | 3 | trivial | `crawler-policy` | AI 爬虫策略明确 | 若要被 AI 搜索检索，保持 OAI-SearchBot（ChatGPT）、Claude-SearchBot（Claude）、PerplexityBot（Perplexity）可抓取；训练用途的 GPTBot / ClaudeBot / Google-Extended / CCBot 可以单独拒绝，不影响 AI 搜索可见性。robots.txt 改动各家约 24 小时生效。 |
+| `disc.ai-crawler-policy` | GEO | 3 | trivial | `crawler-policy` | AI 爬虫策略明确 | 若要被 AI 搜索检索，保持 OAI-SearchBot（ChatGPT）、Claude-SearchBot（Claude）、PerplexityBot（Perplexity）、Applebot（Spotlight/Siri/Safari）可抓取；训练用途的 GPTBot / ClaudeBot / Google-Extended / Applebot-Extended 可以单独拒绝，不影响搜索可见性。OpenAI、Perplexity 与 Google 说明 robots.txt 改动约 24 小时生效（Anthropic、Apple 未公布时间）。 |
 | `disc.googlebot-accessible` | SEO | 3 | trivial | `crawler-policy` | Googlebot 可抓取 | 在 robots.txt 中允许 Googlebot 与 Googlebot-Image 抓取公开页面；这是 Google Search（包括生成式 AI 功能）的前提。 |
 | `disc.sitemap-present` | SEO | 3 | trivial | `sitemap` | XML sitemap 可用 | 发布 /sitemap.xml（或 sitemap index），每个 <url> 使用最终的可索引 URL，并在 robots.txt 里声明。 |
 | `disc.sitemap-declared` | SEO | 2 | trivial | `sitemap` | sitemap 已声明 | 在 robots.txt 增加 Sitemap: <绝对 URL>，或在首页 <link rel="sitemap"> / Link 响应头中声明。 |
@@ -106,13 +106,13 @@
 
 ## 3. fixture 与基线分数
 
-三个 fixture 在固定参考时间 `2026-06-15T00:00:00Z` 下的基线分数由 `test/fixtures.test.js` 锁定：
+每个 fixture 在固定参考时间 `2026-06-15T00:00:00Z` 下的基线分数由 `test/fixtures.test.js` 锁定：
 
 | fixture | 总分 | 等级 | 页数 | 说明 |
 |---|---|---|---|---|
 | `good-static` | 100.0 | A+ | 5 | 五维全部通过，用来证明满分可达 |
-| `bad-spa` | 32.4 | F | 1 | 正文只在 JavaScript 里，抓取器看到空壳 |
-| `bad-robots` | 76.0 | B | 5 | 内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取 |
+| `bad-spa` | 33.4 | F | 1 | 正文只在 JavaScript 里，抓取器看到空壳 |
+| `bad-robots` | 76.4 | B | 5 | 内容可读；第三方 AI 爬虫封禁提示 warn，但 Googlebot 可抓取 |
 | `bad-entity` | 95.6 | A+ | 5 | 结构完好，只有实体图错误：@id 分裂、类型冲突、sameAs 混入作品、声明了页面上不存在的名字 |
 | `bad-preview` | 98.5 | A+ | 5 | 结构完好，但入口页 nosnippet + max-snippet:0 + data-nosnippet：自愿退出 AI 摘要 |
 
