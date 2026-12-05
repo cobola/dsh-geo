@@ -356,10 +356,13 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
       routes: {
         '/robots.txt': {
           // Every search crawler blocked: this is what removes AI visibility.
+          // The three vendors' search indexes are OAI-SearchBot, Claude-SearchBot
+          // and PerplexityBot; user-triggered fetchers are not part of the gate.
           body: [
             'User-agent: OAI-SearchBot', 'Disallow: /', '',
-            'User-agent: Chatgpt-User', 'Disallow: /', '',
+            'User-agent: Claude-SearchBot', 'Disallow: /', '',
             'User-agent: PerplexityBot', 'Disallow: /', '',
+            'User-agent: Chatgpt-User', 'Disallow: /', '',
             'User-agent: Perplexity-User', 'Disallow: /', '',
             'User-agent: *', 'Allow: /', '',
           ].join('\n'),
@@ -372,8 +375,35 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
       const finding2 = report2.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
       assert.equal(finding2.status, 'fail');
       assert.match(finding2.evidence, /所有 AI 搜索爬虫均被阻止/);
+      // Fetchers are reported, not scored: Perplexity-User ignores robots.txt,
+      // so blocking it says nothing about search visibility.
+      assert.match(finding2.evidence, /用户触发型 fetcher/);
     } finally {
       await blocked.close();
+    }
+
+    // Blocking only user-triggered fetchers must stay a pass: none of them
+    // decides what the search index contains.
+    const fetchers = await startFixtureServer('bad-spa', {
+      routes: {
+        '/robots.txt': {
+          body: [
+            'User-agent: ChatGPT-User', 'Disallow: /', '',
+            'User-agent: Perplexity-User', 'Disallow: /', '',
+            'User-agent: Claude-User', 'Disallow: /', '',
+            'User-agent: *', 'Allow: /', '',
+          ].join('\n'),
+        },
+      },
+    });
+    try {
+      const artifact3 = await scan.scanSite(fetchers.url('/'), { ...FIXTURE_SCAN_OPTIONS, now: new Date(NOW) });
+      const report3 = score.scoreScan(artifact3, { now: new Date(NOW) });
+      const finding3 = report3.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
+      assert.equal(finding3.status, 'pass');
+      assert.match(finding3.evidence, /用户触发型 fetcher/);
+    } finally {
+      await fetchers.close();
     }
   } finally {
     await server.close();

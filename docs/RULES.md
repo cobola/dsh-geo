@@ -24,7 +24,7 @@
 |---|---|---|---|---|---|---|
 | `disc.robots-present` | SEO | 3 | trivial | `crawler-policy` | robots.txt 可访问 | 在站点根目录发布 robots.txt，声明 Sitemap 与 AI 爬虫策略；返回 200 且为纯文本。 |
 | `disc.robots-not-blocking-site` | SEO | 4 | trivial | `crawler-policy` | robots.txt 未封禁站点 | 删掉对 Disallow: / 的全局封禁；只对确实需要保密的路径单独设置规则。 |
-| `disc.ai-crawler-policy` | GEO | 3 | trivial | `crawler-policy` | AI 爬虫策略明确 | 若希望被 AI 检索，在 robots.txt 显式 Allow GPTBot、ClaudeBot、PerplexityBot、Google-Extended 等；若刻意封闭，保留 Disallow 但需接受 AI 搜索不可见。 |
+| `disc.ai-crawler-policy` | GEO | 3 | trivial | `crawler-policy` | AI 爬虫策略明确 | 若要被 AI 搜索检索，保持 OAI-SearchBot（ChatGPT）、Claude-SearchBot（Claude）、PerplexityBot（Perplexity）可抓取；训练用途的 GPTBot / ClaudeBot / Google-Extended / CCBot 可以单独拒绝，不影响 AI 搜索可见性。robots.txt 改动各家约 24 小时生效。 |
 | `disc.googlebot-accessible` | SEO | 3 | trivial | `crawler-policy` | Googlebot 可抓取 | 在 robots.txt 中允许 Googlebot 与 Googlebot-Image 抓取公开页面；这是 Google Search（包括生成式 AI 功能）的前提。 |
 | `disc.sitemap-present` | SEO | 3 | trivial | `sitemap` | XML sitemap 可用 | 发布 /sitemap.xml（或 sitemap index），每个 <url> 使用最终的可索引 URL，并在 robots.txt 里声明。 |
 | `disc.sitemap-declared` | SEO | 2 | trivial | `sitemap` | sitemap 已声明 | 在 robots.txt 增加 Sitemap: <绝对 URL>，或在首页 <link rel="sitemap"> / Link 响应头中声明。 |

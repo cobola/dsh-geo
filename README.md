@@ -368,6 +368,7 @@ fixture 基线（参考时间 `2026-06-15T00:00:00Z`，由测试锁定）：
 
 - **只读原始 HTML**：不执行 JavaScript，这是与检索管线对齐的设计；它不测渲染后的 DOM、Core Web Vitals、搜索排名、流量或真实 AI 引用。
 - **不自动改代码**：`geo_fix_plan` 只产出清单；修改由 agent 或人完成，再用 `geo_scan` 验证。
+- **只读 robots.txt，看不到 WAF/CDN 层的拦截**：如果 Cloudflare、AWS WAF 或 Bot Fight Mode 在边缘挡住 AI 爬虫，站点自己的 robots.txt 仍然「允许」；工具只能判断声明，判断不了实际是否放行（Perplexity 与 Anthropic 的文档都给出 IP 段与 WAF 放行方法，需自行核对）。
 - **不查你的实体在别人那里**：不查询 Google Knowledge Graph 或 Wikidata 是否存在该实体，不检查 LinkedIn、GitHub、Crunchbase 等档案是否反向链接你，也不问 ChatGPT/Perplexity「这是谁」。这些需要外部数据且随时变化，工具只读你自己站点返回的 HTML；`sameAs` 只验证声明本身是否规范，不代表外部档案已创建或已指向你。
 - **评规则不是真理**：分数用于同站点纵向对比，不适合跨站点绝对排名。规则可审计、可改，带版本号 `geo-rubric@5`，排序另有 `sort@2`。
 - **面板只编辑默认值**：扫描结果出现在对话卡片中；趋势用 `dsh-geo trend` 查看（纯文本，不含图表）。
@@ -400,6 +401,7 @@ docs/WORKFLOW.md    一次完整的「改 → 扫 → 验证」
 lib/mcp.js          stdio MCP server（零依赖手写 JSON-RPC）
 bin/dsh-geo-mcp.js  MCP 二进制入口
 docs/MCP.md         MCP 用法与协议行为
+docs/OFFICIAL-GUIDANCE.md  官方文档核对表：每条规则对应哪句官方说明
 docs/GENERATORS.md  生成器：只提取，不编造
 lib/generate.js     llms.txt 与 FAQ JSON-LD 生成器
 action.yml          GitHub composite action

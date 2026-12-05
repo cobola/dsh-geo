@@ -1,5 +1,36 @@
 # Changelog
 
+## 0.16.1 — 修复：按官方文档校正 AI 爬虫分类
+
+### Fixed
+
+- 按 OpenAI、Anthropic、Perplexity 的官方爬虫文档重校 `AI_CRAWLERS`（11 → 13 个）：
+  - 补 `Claude-SearchBot`（搜索索引）与 `Claude-User`（用户触发访问）——此前完全漏检；
+  - `ChatGPT-User`、`Perplexity-User` 从「搜索爬虫」改为「用户触发型 fetcher」：官方说明它们
+    不决定搜索收录，Perplexity-User 通常忽略 robots.txt。此前拦这两个会被算进「搜索爬虫被阻止」，
+    把一个合理策略误判成缺陷；
+  - 新增 `fetcher` 角色：拦截只作为说明，不参与搜索可见性判定。
+- `disc.ai-crawler-policy` 的修复建议改为按用途给出：保留 OAI-SearchBot / Claude-SearchBot /
+  PerplexityBot 可抓取；训练爬虫可单独拒绝；robots.txt 改动约 24 小时生效。
+- Bing / OpenAI / Perplexity 平台 profile 的 limitation 补上官方口径：Bing 的引用数据在
+  Webmaster Tools 的 AI Performance 报告（不访问后台）；ChatGPT-User 不决定收录；
+  Perplexity-User 基本忽略 robots.txt。
+
+### Docs
+
+- 新增 [docs/OFFICIAL-GUIDANCE.md](docs/OFFICIAL-GUIDANCE.md)：8 份官方文档与规则的对照表，
+  记录「Google 说 AI 功能没有额外要求」「Google-Extended 不影响 AI Overviews」
+  「nosnippet 会限制 AI 摘要输入」等结论及来源。
+- `docs/GOOGLE.md` 补 AI 功能门槛与展示控制项；README 边界补「只读 robots.txt，
+  看不到 WAF/CDN 层拦截」。
+
+### Notes
+
+- 分数只在站点拦截了 `ChatGPT-User` / `Perplexity-User` / `Claude-User` 时可能变化
+  （从误判扣分变为不扣分），其他站点分数不变。
+- 候选改动：`disc.ai-preview-controls`（用 `data-nosnippet` / `max-snippet` 判断站点是否把自己
+  挡在 AI 摘要之外），属于新增规则，留给下一个里程碑。
+
 ## 0.16.0 — M3「实体图：从『有没有声明』到『声明对不对』」
 
 ### Added

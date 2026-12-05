@@ -1,6 +1,6 @@
 # Google 生成式 AI 搜索指南对照
 
-本项目把 Google Search Central 的《[Optimizing for generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)》当作**规范性上游指南**，但不把每条建议误写成“排名硬门槛”。该页面最后更新于 2026-07-10；复核日期：2026-11-29。
+本项目把 Google Search Central 的《[Optimizing for generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)》当作**规范性上游指南**，但不把每条建议误写成“排名硬门槛”。该页面最后更新于 2026-07-10；复核日期：2026-12-05。
 
 ## Google 明确要求/强调的基础
 
@@ -8,6 +8,7 @@
 |---|---|
 | 生成式 AI 功能建立在 Google Search 的索引、排名与质量系统之上 | `disc.indexable`、`disc.robots-not-blocking-site`、`disc.googlebot-accessible`、sitemap、canonical、HTTP 状态 |
 | 页面必须满足 Search 技术要求，并能被索引、展示 snippet | 原始 HTML 状态、noindex、robots、canonical、标题/description、内链 |
+| 展示控制项会**直接限制 AI 摘要的输入**：`noindex`、`nosnippet`、`max-snippet`、`data-nosnippet` | 规则检查 noindex 与标题/描述完整性；`data-nosnippet` 已采集（`dataNosnippetCount`），规则化列为候选改动 |
 | 内容必须可抓取；大型/高频站点关注 crawl budget | robots、crawl-delay、限速、sitemap 覆盖、页面抓取结果 |
 | 创建独特、非同质、可靠、以人为本的内容 | `cite.authority-sources`、作者/日期、数字证据、段落结构；规则只做可观察代理，不声称能判断“内容质量真相” |
 | 内容按段落、章节组织，帮助读者阅读 | 标题层级、语义容器、段落/列表/表格结构 |
@@ -32,6 +33,7 @@
 Google 指南的关键是：**Google Search 能抓取并索引公开内容**。因此：
 
 - `Googlebot` / `Googlebot-Image` 的公开入口被禁止，属于高影响问题；
+- `Google-Extended` 是独立产品 token，只管 **Search 之外**的生成式 AI（训练与 Gemini/Vertex grounding），**不影响** AI Overviews 与 AI Mode，也不是排名信号（[官方说明](https://developers.google.com/crawling/docs/google-extended)）；
 - GPTBot、ClaudeBot、PerplexityBot 等第三方 agent 是否允许，是站点所有者的策略选择，不是 Google 规则。dsh-geo 把它们作为 `warn`/策略提示，而不是“一律失败”；
 - `robots.txt` 不可访问时工具遵循 RFC 9309 的保守策略，停止抓取并给出证据；
 - `--no-robots`/私网开关只用于站点所有者明确授权的本地或预发环境。
