@@ -3,8 +3,9 @@
 ## Rules
 
 ```text
-0.M.0   milestone. A complete, usable set of capabilities for the user.
-0.M.N   a point release after that milestone. N starts at 1: bug / copy / dependency fixes only, no new capability.
+0.M.0   milestone. A complete set of capabilities, usable end to end.
+0.M.N   a point release after it. N starts at 1: bug / copy / dependency fixes
+        only, never a new capability.
 ```
 
 **One feature is not one version.** Whether something deserves a release is
