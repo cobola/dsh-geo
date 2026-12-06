@@ -1,59 +1,59 @@
-# Google 生成式 AI 搜索指南对照
+# Google generative AI search guidance cross-reference
 
-本项目把 Google Search Central 的《[Optimizing for generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)》当作**规范性上游指南**，但不把每条建议误写成“排名硬门槛”。该页面最后更新于 2026-07-10；复核日期：2026-12-05。
+This project treats Google Search Central's "[Optimizing for generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide)" as a **normative upstream guide**, but does not present any of its recommendations as a hard ranking threshold. The page was last updated on 2026-07-10; review date: 2026-12-05.
 
-## Google 明确要求/强调的基础
+## What Google explicitly requires or emphasises
 
-| Google 指南重点 | dsh-geo 对应检查/行为 |
+| Google guidance point | Corresponding dsh-geo check/behaviour |
 |---|---|
-| 生成式 AI 功能建立在 Google Search 的索引、排名与质量系统之上 | `disc.indexable`、`disc.robots-not-blocking-site`、`disc.googlebot-accessible`、sitemap、canonical、HTTP 状态 |
-| 页面必须满足 Search 技术要求，并能被索引、展示 snippet | 原始 HTML 状态、noindex、robots、canonical、标题/description、内链 |
-| 展示控制项会**直接限制 AI 摘要的输入**：`noindex`、`nosnippet`、`max-snippet`、`data-nosnippet` | 规则检查 noindex 与标题/描述完整性；`data-nosnippet` 已采集（`dataNosnippetCount`），规则化列为候选改动 |
-| 内容必须可抓取；大型/高频站点关注 crawl budget | robots、crawl-delay、限速、sitemap 覆盖、页面抓取结果 |
-| 创建独特、非同质、可靠、以人为本的内容 | `cite.authority-sources`、作者/日期、数字证据、段落结构；规则只做可观察代理，不声称能判断“内容质量真相” |
-| 内容按段落、章节组织，帮助读者阅读 | 标题层级、语义容器、段落/列表/表格结构 |
-| 图片/视频在合适时提供高质量、相关内容 | 图片 alt 与 OpenGraph 检查；当前不做视觉质量判断 |
-| JavaScript 可以被 Google 处理，但 JavaScript SEO 更复杂 | `parse.raw-content` 明确标注“非 JS 引用管线”风险；它不是 Googlebot 必然失败判断 |
-| 页面体验、设备适配、延迟和主内容辨识度重要 | 当前扫描只做原始 HTML；Core Web Vitals/真实渲染列为明确边界，不伪装成已检查 |
-| 减少重复内容、避免浪费抓取资源 | `parse.duplicate-metadata`、canonical、sitemap 覆盖 |
-| 本地业务/电商场景使用 Business Profile、Merchant Center 和 feed | 当前通用引擎不连接这些账户；实体 schema/feed 只作为可选辅助信号 |
+| Generative AI features are built on Google Search's indexing, ranking and quality systems | `disc.indexable`, `disc.robots-not-blocking-site`, `disc.googlebot-accessible`, sitemap, canonical, HTTP status |
+| Pages must meet the Search technical requirements and be indexable and eligible to show a snippet | raw HTML status, noindex, robots, canonical, title/description, internal links |
+| Display controls **directly limit the input to AI summaries**: `noindex`, `nosnippet`, `max-snippet`, `data-nosnippet` | the rules check noindex and title/description completeness; `data-nosnippet` is already collected (`dataNosnippetCount`) and is a candidate for a new rule |
+| Content must be crawlable; large/high-frequency sites need to watch crawl budget | robots, crawl-delay, rate limiting, sitemap coverage, page fetch results |
+| Create unique, non-commodity, reliable, people-first content | `cite.authority-sources`, author/date, numeric evidence, paragraph structure; the rule uses observable proxies only and does not claim to judge "the truth about content quality" |
+| Organise content into paragraphs and sections to help readers read it | heading hierarchy, semantic containers, paragraph/list/table structure |
+| Provide high-quality, relevant images/video where appropriate | image alt and OpenGraph checks; no visual quality judgement at present |
+| JavaScript can be processed by Google, but JavaScript SEO is more complex | `parse.raw-content` explicitly flags the "non-JS citation pipeline" risk; it is not a verdict that Googlebot will necessarily fail |
+| Page experience, device adaptation, latency and main-content identifiability matter | the current scan reads raw HTML only; Core Web Vitals/real rendering are listed as an explicit boundary and are not passed off as already checked |
+| Reduce duplicate content and avoid wasting crawl resources | `parse.duplicate-metadata`, canonical, sitemap coverage |
+| Local business/ecommerce scenarios use Business Profile, Merchant Center and feeds | the current generic engine does not connect to these accounts; entity schema/feeds serve only as optional supporting signals |
 
-## Google 明确说“不需要”的东西
+## What Google explicitly says you do not need
 
-这些内容不能继续被当作 Google AI 的强制规则：
+The following must not continue to be treated as mandatory rules for Google AI:
 
-- **`llms.txt`/特殊 AI 文件**：Google 明确说 Search 不使用它们。dsh-geo 仍可检查它，因为它对其他 agent/工具可能有用，但现在是 `skip`/可选项，不会惩罚没有它的站点。
-- **为 AI 切分内容 / chunking**：Google 说不需要把内容切成小块。`cite.snippet-ready` 只作为可摘录性参考，缺失不再硬扣分。
-- **专门为 AI 重写措辞、覆盖所有长尾 query**：Google 说系统理解同义词和一般含义。dsh-geo 不检查关键词密度，也不建议制造 query 变体页。
-- **不真实的外部提及**：Google 反对操纵性 mentions。dsh-geo 不做外链/提及数量库，也不把外链数量当成增长目标。
-- **特殊 schema**：Google 说生成式 AI 不需要特殊 schema。结构化数据只检查语法、实体和富结果辅助价值，不把缺 schema 视为 Google AI 必然不可见。
+- **`llms.txt`/special AI files**: Google explicitly states that Search does not use them. dsh-geo still checks for it, because it may be useful for other agents/tools, but it is now `skip`/optional and does not penalise sites that lack it.
+- **Splitting content for AI / chunking**: Google says you do not need to cut content into small chunks. `cite.snippet-ready` serves only as a quotability reference, and its absence no longer incurs a hard deduction.
+- **Rewriting wording specifically for AI, covering every long-tail query**: Google says the system understands synonyms and general meaning. dsh-geo does not check keyword density and does not recommend manufacturing query-variant pages.
+- **Inauthentic external mentions**: Google is against manipulative mentions. dsh-geo has no external-link/mention count library and does not treat external-link counts as a growth target.
+- **Special schema**: Google says generative AI does not require special schema. Structured data is only checked for syntax, entities and supporting value for rich results; a missing schema is not treated as meaning the site is necessarily invisible to Google AI.
 
-## robots 与 AI 爬虫的解释
+## How robots and AI crawlers are interpreted
 
-Google 指南的关键是：**Google Search 能抓取并索引公开内容**。因此：
+The key point of Google's guidance is: **Google Search can crawl and index public content**. Therefore:
 
-- `Googlebot` / `Googlebot-Image` 的公开入口被禁止，属于高影响问题；
-- `Google-Extended` 是独立产品 token，只管 **Search 之外**的生成式 AI（训练与 Gemini/Vertex grounding），**不影响** AI Overviews 与 AI Mode，也不是排名信号（[官方说明](https://developers.google.com/crawling/docs/google-extended)）；
-- GPTBot、ClaudeBot、PerplexityBot 等第三方 agent 是否允许，是站点所有者的策略选择，不是 Google 规则。dsh-geo 把它们作为 `warn`/策略提示，而不是“一律失败”；
-- `robots.txt` 不可访问时工具遵循 RFC 9309 的保守策略，停止抓取并给出证据；
-- `--no-robots`/私网开关只用于站点所有者明确授权的本地或预发环境。
+- blocked public entry points for `Googlebot` / `Googlebot-Image` are a high-impact problem;
+- `Google-Extended` is a separate product token that only governs generative AI **outside Search** (training and Gemini/Vertex grounding); it **does not affect** AI Overviews or AI Mode, and it is not a ranking signal (see the [official documentation](https://developers.google.com/crawling/docs/google-extended));
+- whether third-party agents such as GPTBot, ClaudeBot and PerplexityBot are allowed is a policy choice for the site owner, not a Google rule. dsh-geo treats them as `warn`/policy hints rather than "fail across the board";
+- when `robots.txt` is unreachable, the tool follows the conservative RFC 9309 policy, stops crawling and reports the evidence;
+- the `--no-robots`/private-network switch is only for local or staging environments that the site owner has explicitly authorised.
 
-## 当前仍不是 Google Search Console 数据
+## This is still not Google Search Console data
 
-`dsh-geo trend` 与 `dsh-geo diff` 读取本地 `.dsh-geo/history/`，展示的是**站点结构体检历史**，不是：
+`dsh-geo trend` and `dsh-geo diff` read the local `.dsh-geo/history/` and show the **history of the site's structural audit**, not:
 
-- GSC clicks/impressions；
-- AI Overviews / AI Mode 的真实曝光；
-- Perplexity/ChatGPT/Claude 的真实引用或排名；
-- Google Search 的最终质量/排名判断。
+- GSC clicks/impressions;
+- actual impressions in AI Overviews / AI Mode;
+- actual citations or rankings in Perplexity/ChatGPT/Claude;
+- Google Search's final quality/ranking judgement.
 
-Google 建议使用 Search Console 的 Generative AI performance report 衡量生成式 AI 功能中的可见性。未来若接入该数据，必须单独设计凭证、隐私和数据来源，不把外部平台指标混进确定性 HTML 评分。
+Google recommends using the Generative AI performance report in Search Console to measure visibility in generative AI features. If that data is connected in future, credentials, privacy and data provenance must be designed separately, and external platform metrics must not be mixed into a deterministic HTML score.
 
-## 结论
+## Conclusion
 
-dsh-geo 的评分现在遵循“Google 基础 SEO 是地基，GEO hacks 不是规则”的原则：
+dsh-geo scoring now follows the principle that "basic Google SEO is the foundation; GEO hacks are not rules":
 
-1. 对 Google 必需/高影响的抓取、索引、Googlebot、重复 URL 和可读结构给出明确 finding；
-2. 对可选的 llms.txt、feed、OpenGraph、schema、FAQ、摘要等给出辅助建议或 `skip`；
-3. 不承诺分数等于 Google 排名，也不把 Google 不使用的文件包装成 Google 规则；
-4. 看板展示本地修复效果，不伪造 GSC 或第三方 AI 流量数据。
+1. it gives an explicit finding for crawling, indexing, Googlebot, duplicate URL and readable-structure issues that Google requires or that have high impact;
+2. it gives supporting suggestions or `skip` for optional items such as llms.txt, feeds, OpenGraph, schema, FAQ and summaries;
+3. it never promises that the score equals a Google ranking, and never dresses up files that Google does not use as Google rules;
+4. the trend output shows the effect of local repairs and does not fabricate GSC or third-party AI traffic data.

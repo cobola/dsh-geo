@@ -211,7 +211,7 @@ const planOutputSchema = {
 function scanRender(args, value) {
   const lines = [];
   lines.push(`GEO score: ${value.total}/100 (${value.grade} ${value.gradeLabel}) — ${value.url}`);
-  lines.push(`${value.pages} page(s), ${value.counts.pass} pass / ${value.counts.warn} partial / ${value.counts.fail} fail / ${value.counts.skip} n/a`);
+  lines.push(`${value.pages} page(s), ${value.counts.pass} pass / ${value.counts.warn} partial / ${value.counts.fail} fail / ${value.counts.skip} N/A`);
   // Which ruler produced these numbers. Two scans of an unchanged site can
   // differ only when the ruler changed, so it is printed, not assumed.
   lines.push(`rubric ${value.rubricVersion ?? 'unknown'} · ordering ${value.sortVersion ?? 'unknown'}`);
@@ -351,7 +351,7 @@ export function apply(ctx, config) {
     name: 'geo_scan',
     description: [
       'Use this whenever the user asks how their own website looks to search engines or AI answer engines, how to improve its GEO/SEO/AEO readiness, why it is not being cited or indexed, or what to fix first.',
-      'Matches requests in any language. Chinese examples: “我这个站的 GEO 得分怎么样”, “我的站怎么优化”, “为什么 AI 搜不到我们”, “发布前检查一下站点结构”, “帮我看看站点体检”. English examples: “how does my site score”, “why is my site not cited”, “audit my site before launch”, “what should I fix first”. The user does not need to say “scan” and does not need to supply a URL — when they refer to “my site”, omit url and the tool resolves the site from the workspace, reporting which source it used.',
+      'Matches requests in any language. Example requests: “what is my site’s GEO score”, “how do I improve my site”, “why can’t AI find us”, “check the site structure before launch”, “take a look at my site audit”, “how does my site score”, “why is my site not cited”, “audit my site before launch”, “what should I fix first”. The user does not need to say “scan” and does not need to supply a URL — when they refer to “my site”, omit url and the tool resolves the site from the workspace, reporting which source it used.',
       'Reply in the same language the user used.',
       'Produces a reproducible score across five dimensions (discoverability, parsability, citability, trust, machine manifest), an SEO/AEO/GEO pillar view, separate platform reference scores, and an impact-ordered repair list with evidence per item.',
       'Fetches raw HTML only. Honors robots.txt, refuses private and cloud-metadata destinations, and rate-limits requests by default. Never edits the site, never measures rankings, traffic or AI citations, and never guarantees a citation.',

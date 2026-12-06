@@ -23,11 +23,11 @@ export function makeReport(overrides = {}) {
     makeFinding('manifest.llms-txt', 'manifest', 'fail'),
   ];
   const dimensions = [
-    { id: 'discoverability', title: '可发现性', weight: 25 },
-    { id: 'parsability', title: '可解析性', weight: 20 },
-    { id: 'citability', title: '可引用性', weight: 25 },
-    { id: 'trust', title: '实体与信任', weight: 15 },
-    { id: 'manifest', title: '机器说明书', weight: 15 },
+    { id: 'discoverability', title: 'Discoverability', weight: 25 },
+    { id: 'parsability', title: 'Parsability', weight: 20 },
+    { id: 'citability', title: 'Citability', weight: 25 },
+    { id: 'trust', title: 'Entity and trust', weight: 15 },
+    { id: 'manifest', title: 'Machine manifest', weight: 15 },
   ].map((dimension) => {
     const own = findings.filter((finding) => finding.dimension === dimension.id);
     const applicable = own.reduce((sum, finding) => sum + finding.weight, 0);
@@ -54,7 +54,7 @@ export function makeReport(overrides = {}) {
     origin: overrides.origin ?? 'https://example.test',
     total,
     grade: 'C',
-    gradeLabel: '待改进',
+    gradeLabel: 'Needs work',
     dimensions,
     counts: {
       pass: findings.filter((finding) => finding.status === 'pass').length,

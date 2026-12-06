@@ -139,18 +139,18 @@ test('renderCiSummary states the readiness boundary and platform scores', () => 
     grade: 'B',
     pages: 6,
     counts: { pass: 27, warn: 8, fail: 7, skip: 3 },
-    dimensions: [{ title: '可发现性', score: 94.2, weight: 25 }],
+    dimensions: [{ title: 'Discoverability', score: 94.2, weight: 25 }],
     platforms: [
       { title: 'Bing / Copilot', total: 100 },
-      { title: '百度搜索', total: 85.7, limitation: '百度未公开 AI 引用标准。' },
+      { title: 'Baidu Search', total: 85.7, limitation: 'Baidu has not published its AI citation criteria.' },
     ],
     diff: { previous: { scannedAt: '2026-06-15T00:00:00.000Z' }, total: { before: 69.9, after: 71.9, delta: 2 }, counts: { fixed: 1, regressed: 0, stillFailing: 7 }, fixed: [{ ruleId: 'cite.summary' }], regressed: [] },
     baselineStatus: 'used',
     actions: [],
   });
-  assert.match(summary, /\| 可发现性 \| 94\.2 \| 25 \|/);
+  assert.match(summary, /\| Discoverability \| 94\.2 \| 25 \|/);
   assert.match(summary, /69\.9 → 71\.9 \(\+2\)/);
-  assert.match(summary, /百度未公开 AI 引用标准/, 'limitation is carried into CI output');
+  assert.match(summary, /Baidu has not published its AI citation criteria/, 'limitation is carried into CI output');
   assert.match(summary, /Readiness signal only/);
   assert.match(summary, /does not measure rankings/);
 });

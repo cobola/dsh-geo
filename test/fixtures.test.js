@@ -215,8 +215,8 @@ test('a non-HTML entry page yields clean findings, not rule exceptions', async (
   const routes = { '/': { body: 'plain text only', type: 'text/plain; charset=utf-8' } };
   const { scan, report } = await scanFixture('bad-spa', { server: { routes } });
   assert.equal(scan.pages[0].facts, null);
-  assert.ok(!report.findings.some((finding) => /规则执行异常/.test(finding.evidence)), JSON.stringify(
-    report.findings.filter((finding) => /规则执行异常/.test(finding.evidence)),
+  assert.ok(!report.findings.some((finding) => /Rule execution error/.test(finding.evidence)), JSON.stringify(
+    report.findings.filter((finding) => /Rule execution error/.test(finding.evidence)),
   ));
   assert.ok(report.total < 15);
 });
@@ -355,7 +355,7 @@ test('robots and snippet controls are read the way Google reads them', async () 
   // Marking the whole body is a page-wide opt-out, graded like nosnippet.
   const wholeBody = await findingsFor(page('', ' data-nosnippet'));
   assert.equal(wholeBody.preview.status, 'fail');
-  assert.match(wholeBody.preview.evidence, /data-nosnippet 覆盖/);
+  assert.match(wholeBody.preview.evidence, /covered by data-nosnippet/);
 });
 
 test('crawler probe verdicts are graded as reachability, with the spoofed-UA caveat', async () => {
@@ -366,11 +366,11 @@ test('crawler probe verdicts are graded as reachability, with the spoofed-UA cav
   const blocked = finding(score([{ agent: 'OAI-SearchBot', status: 403, blocked: true, challenge: false }]));
   assert.equal(blocked.status, 'fail');
   assert.match(blocked.evidence, /403/);
-  assert.match(blocked.evidence, /审计机 IP/, 'a probe from our own IP is evidence, not proof');
+  assert.match(blocked.evidence, /auditing machine's IP/, 'a probe from our own IP is evidence, not proof');
 
   const challenged = finding(score([{ agent: 'Claude-SearchBot', status: 200, blocked: false, challenge: true }]));
   assert.equal(challenged.status, 'warn');
-  assert.match(challenged.evidence, /挑战页/);
+  assert.match(challenged.evidence, /bot challenge page/);
 
   const clean = finding(score([{ agent: 'PerplexityBot', status: 200, blocked: false, challenge: false }]));
   assert.equal(clean.status, 'pass');
@@ -454,7 +454,7 @@ test('llms.txt depth is judged on size and a single H1', async () => {
   const finding = result.report.findings.find((entry) => entry.id === 'manifest.llms-structure');
   assert.equal(finding.status, 'warn');
   assert.match(finding.evidence, /15 KB/);
-  assert.match(finding.evidence, /一级标题/);
+  assert.match(finding.evidence, /level-one headings/);
 });
 
 test('the scanner probes as the documented crawler UAs and grades what the edge returns', async () => {
@@ -580,7 +580,7 @@ test('a challenge page returned to a search crawler is a warning, not a pass', a
   assert.equal(probe.blocked, false);
   const finding = result.report.findings.find((entry) => entry.id === 'disc.ai-crawler-reachability');
   assert.equal(finding.status, 'warn');
-  assert.match(finding.evidence, /挑战页/);
+  assert.match(finding.evidence, /bot challenge page/);
 });
 
 test('throttled and redirected probes are graded as inconclusive, never as reachable', async () => {
@@ -603,16 +603,16 @@ test('throttled and redirected probes are graded as inconclusive, never as reach
   // 429 is rate limiting, not proof that the edge blocks the crawler.
   const throttled = await run('OAI-SearchBot', { status: 429, body: 'slow down' });
   assert.equal(throttled.status, 'warn');
-  assert.match(throttled.evidence, /限流/);
+  assert.match(throttled.evidence, /rate-limited/);
 
   // A 503 is usually maintenance; equally inconclusive.
   const unavailable = await run('PerplexityBot', { status: 503, body: 'maintenance' });
   assert.equal(unavailable.status, 'warn');
-  assert.match(unavailable.evidence, /限流|暂时不可用/);
+  assert.match(unavailable.evidence, /rate-limited|temporarily unavailable/);
 
   // A cross-origin redirect means the crawler is sent away from the site, which
   // is not the same as reaching the entry page.
   const crossOrigin = await run('Applebot', { status: 302, headers: { location: 'https://elsewhere.test/' } });
   assert.equal(crossOrigin.status, 'warn');
-  assert.match(crossOrigin.evidence, /没有拿到入口页/);
+  assert.match(crossOrigin.evidence, /No entry page was returned/);
 });

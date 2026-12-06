@@ -62,9 +62,9 @@ test('buildFixPlan orders by measured impact, then cost, and is deterministic', 
   assert.ok(Array.isArray(first.json.rootCauses));
   assert.equal(first.json.rootCauses.reduce((sum, group) => sum + group.findings, 0), first.actions.length);
   assert.ok(first.actions.every((action) => action.status !== 'pass' && action.status !== 'skip'));
-  assert.match(first.markdown, /# GEO 修复清单/);
+  assert.match(first.markdown, /# GEO repair list/);
   assert.match(first.markdown, /disc\.sitemap-present/);
-  assert.match(first.markdown, /验收：重新扫描后规则/);
+  assert.match(first.markdown, /Acceptance: After rescanning, rule/);
   assert.equal(first.json.actionCount, first.actions.length);
   assert.equal(first.json.url, report.startUrl);
 });
@@ -80,15 +80,15 @@ test('buildFixPlan handles a fully passing report', () => {
   const report = makeReport({ findings });
   const plan = buildFixPlan(report, { scan: null, diff: null });
   assert.equal(plan.actions.length, 0);
-  assert.match(plan.markdown, /所有检查项均已通过/);
+  assert.match(plan.markdown, /All checks pass/);
 });
 
 test('renderAuditMarkdown includes the five dimensions, counts and blocked note', () => {
   const report = makeReport({ blockedByRobots: true });
   const markdown = renderAuditMarkdown(report, { scan: { scannedAt: report.scannedAt, stats: { pages: 0, requested: 1, bytes: 0 } }, diff: null });
-  assert.match(markdown, /\| 可发现性 \|/);
-  assert.match(markdown, /robots\.txt 拒绝了扫描 UA/);
-  assert.match(markdown, /检查项合计/);
+  assert.match(markdown, /\| Discoverability \|/);
+  assert.match(markdown, /robots\.txt refused the scan's user agent/);
+  assert.match(markdown, /Checks total:/);
 });
 
 test('summarizeReport bounds actions and keeps the score facts', () => {
@@ -107,8 +107,8 @@ test('a reordered list is labelled as an ordering change, not a site change', ()
   assert.equal(diff.engines.sort.same, false);
   const notes = describeEngineMismatch(diff);
   assert.equal(notes.length, 1);
-  assert.match(notes[0], /排序版本 sort@1 → sort@2/);
-  assert.match(notes[0], /分数不受影响/);
+  assert.match(notes[0], /Ordering version sort@1 → sort@2/);
+  assert.match(notes[0], /the score is unaffected/);
 });
 
 test('a score delta produced by a changed rubric is not attributed to the site', () => {
@@ -119,8 +119,8 @@ test('a score delta produced by a changed rubric is not attributed to the site',
   assert.equal(compareEngines(before, after).rubric.same, false);
   assert.equal(diff.engines.scoresComparable, false);
   const notes = describeEngineMismatch(diff);
-  assert.ok(notes.some((note) => /规则 geo-rubric@3 → geo-rubric@4/.test(note)), notes.join(' | '));
-  assert.ok(notes.some((note) => /不能全部算作站点变化/.test(note)), notes.join(' | '));
+  assert.ok(notes.some((note) => /Rules geo-rubric@3 → geo-rubric@4/.test(note)), notes.join(' | '));
+  assert.ok(notes.some((note) => /cannot be attributed entirely to site changes/.test(note)), notes.join(' | '));
 });
 
 test('reports state the ordering identity and the impact behind each fix', () => {
@@ -132,11 +132,11 @@ test('reports state the ordering identity and the impact behind each fix', () =>
   assert.ok(summary.topActions.every((action) => typeof action.impact === 'number'));
 
   const plan = buildFixPlan(report, { scan: { scannedAt: report.scannedAt, stats: { pages: 1, requested: 2 } }, diff: null });
-  assert.match(plan.markdown, /排序规则：按「改完这条/);
-  assert.match(plan.markdown, /排序版本 `sort@2`/);
-  assert.match(plan.markdown, /改完约 \+\d+(\.\d+)? 分/);
+  assert.match(plan.markdown, /Ordering rule: sort by "how many points the total score would gain once this item is fixed"/);
+  assert.match(plan.markdown, /Ordering version `sort@2`/);
+  assert.match(plan.markdown, /about \+\d+(\.\d+)? points once fixed/);
 
   const audit = renderAuditMarkdown(report, { scan: null, diff: null });
-  assert.match(audit, /按「改完这条，总分大约涨几分」/);
-  assert.match(audit, /改完约 \+\d+/);
+  assert.match(audit, /Sorted by "how many points the total score would gain once this item is fixed"/);
+  assert.match(audit, /about \+\d+ points once fixed/);
 });

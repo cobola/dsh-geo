@@ -79,8 +79,10 @@ test('tools/list advertises every tool with input schemas', async () => {
     const scan = response.result.tools.find((tool) => tool.name === 'geo_scan');
     assert.equal(scan.inputSchema.required, undefined, 'url is optional: "my site" needs no URL');
     assert.match(scan.description, /Never edits the site/);
-    // Descriptions must carry both trigger languages and the reply-language rule.
-    assert.match(scan.description, /我这个站的 GEO 得分怎么样/);
+    // Descriptions must say they match any language, carry English trigger
+    // examples, and keep the reply-language rule.
+    assert.match(scan.description, /Matches requests in any language/);
+    assert.match(scan.description, /what is my site.s GEO score/);
     assert.match(scan.description, /how does my site score/);
     assert.match(scan.description, /Reply in the user.s language/);
     // The tools describe themselves; do not leak private hosts or paths.
@@ -176,7 +178,10 @@ test('geo_scan rejects out-of-range arguments', async () => {
 test('the CLI exposes an mcp subcommand and the package ships both binaries', async () => {
   const help = await exec(process.execPath, [CLI, '--help'], { cwd: ROOT });
   assert.match(help.stdout, /dsh-geo mcp/);
-  assert.match(help.stdout, /geo_scan, geo_fix_plan and geo_history/);
+  // The help text must name every tool the server actually exposes.
+  for (const tool of ['geo_scan', 'geo_fix_plan', 'geo_generate_llms', 'geo_generate_faq', 'geo_history']) {
+    assert.match(help.stdout, new RegExp(tool), `help lists ${tool}`);
+  }
 
   const manifest = JSON.parse(await fs.readFile(path.join(ROOT, 'package.json'), 'utf8'));
   assert.equal(manifest.bin['dsh-geo'], 'bin/dsh-geo.js');
@@ -256,12 +261,12 @@ test('the model-facing summary explains exclusions and default-allow instead of 
     const text = summariseScanForModel(scan, report);
 
     // A dimension with nothing applicable must not read as a measured zero.
-    assert.match(text, /机器说明书: not evaluated/);
+    assert.match(text, /Machine manifest: not evaluated/);
     assert.match(text, /excluded from the total/);
     // No robots.txt means platform checks pass by default; say so.
     assert.match(text, /no robots\.txt was found, so most crawler checks pass by default/);
     // The repair list names the effort so the model does not have to estimate it.
-    assert.match(text, /改几行|改模板或内容|动架构/);
+    assert.match(text, /a few lines|template or content|architecture/);
   } finally {
     await server.close();
   }

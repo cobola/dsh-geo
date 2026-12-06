@@ -1,20 +1,20 @@
-# 在 CI 里跑 GEO 体检
+# Running a GEO audit in CI
 
-在相同工具版本、扫描配置、目标内容和参考时间下，CI 与本地/agent 得到可复现结果。它适合做两件事：
+Given the same tool version, scan configuration, target content, and reference time, CI, local, and agent runs produce the same reproducible result. That makes CI useful for two jobs:
 
-1. **不倒退**：PR 里跑一次，低于阈值直接失败；
-2. **验证修复**：用固定的 `--now` 对比改动前后的分数，把变化归因到代码。
+1. **No regressions**: run it once per PR and fail the build when the score is below the threshold;
+2. **Verify a fix**: compare the score before and after a change with a pinned `--now`, so any movement is attributable to the code.
 
-该包已发布到 npm，可直接作为开发依赖安装。
+The package is published to npm and can be installed directly as a development dependency.
 
-## 方式 A：从 npm 安装（推荐）
+## Option A: install from npm (recommended)
 
 ```sh
 npm install --save-dev @cobola/dsh-geo
 npx dsh-geo --version
 ```
 
-## 方式 B：在 CI 里 checkout 工具仓库
+## Option B: check out the tool repository in CI
 
 ```yaml
 name: GEO audit
@@ -46,9 +46,11 @@ jobs:
 
       - name: Audit site
         run: |
+          # Pin <REFERENCE_TIME> once as the reference time and reuse the
+          # same value on every re-scan, so the comparison isolates code changes.
           node .dsh-geo-tool/bin/dsh-geo.js scan "$SITE" \
             --save \
-            --now <REFERENCE_TIME> # 固定一个基线时间，复扫时沿用同一值 \
+            --now <REFERENCE_TIME> \
             --fail-under 80
 
       - name: Upload report
@@ -63,15 +65,15 @@ jobs:
         run: cat .dsh-geo/report.md >> "$GITHUB_STEP_SUMMARY"
 ```
 
-### 保留基线，才能看 diff
+### Keep a baseline so the diff means something
 
-`--save` 每次都会把结果写进 `.dsh-geo/latest.json` 并和**上一次**对比。CI 的 runner 是无状态的，所以要让 diff 有意义，选一种基线策略：
+`--save` writes the result to `.dsh-geo/latest.json` on every run and compares it with the **previous** one. CI runners are stateless, so pick one of these baseline strategies to make that diff meaningful:
 
-- **提交基线**：把 `.dsh-geo/latest.json` 提交进站点仓库（只提交这一个文件，`history/` 不提交），每次体检的 diff 就对照仓库里的基线；需要更新基线时单独开 PR。
-- **缓存**：用 `actions/cache` 缓存 `.dsh-geo/`，key 用分支名。缓存可能被淘汰，适合“看趋势”而不是“卡阈值”。
-- **构建产物**：上一次 workflow 的报告作为 artifact 下载回来，再 `dsh-geo diff`。
+- **Commit the baseline**: commit `.dsh-geo/latest.json` to the site repository (this file only, never `history/`), and every audit then diffs against the copy in the repository; open a separate PR when the baseline needs updating.
+- **Cache**: cache `.dsh-geo/` with `actions/cache`, keyed on the branch name. Caches can be evicted, so this suits watching trends rather than gating on a threshold.
+- **Build artifact**: download the previous workflow's report as an artifact, then run `dsh-geo diff` against it.
 
-只提交 `latest.json` 的写法：
+Committing only `latest.json` looks like this:
 
 ```yaml
       - name: Use committed baseline
@@ -80,35 +82,35 @@ jobs:
           if [ -f geo-baseline.json ]; then cp geo-baseline.json .dsh-geo/latest.json; fi
 ```
 
-## 阈值与退出码
+## Thresholds and exit codes
 
-| 退出码 | 含义 |
+| Exit code | Meaning |
 |---|---|
-| 0 | 扫描完成且分数达标（或未设 `--fail-under`） |
-| 1 | 扫描/运行错误 |
-| 2 | 用法错误 |
-| 3 | 分数低于 `--fail-under` |
+| 0 | Scan completed and the score passed (or `--fail-under` was not set) |
+| 1 | Scan or runtime error |
+| 2 | Usage error |
+| 3 | Score below `--fail-under` |
 
-建议先观察一段时间再设阈值：`--fail-under 80` 对 `good-static` 这种满分站点有意义，对刚起步的站点会一直红。更稳妥的做法是**只卡回归**：把基线存下来，用 `diff` 的输出判断 `regressed` 是否为空。
+Watch the score for a while before you set a threshold: `--fail-under 80` is meaningful for a site like `good-static` that scores full marks, but a newly launched site will sit red indefinitely. The safer setup is to **gate on regressions only**: save the baseline and use the `diff` output to check whether `regressed` is empty.
 
-## 可复现的 `--now`
+## A reproducible `--now`
 
-`--now` 只影响“内容时效”检查。CI 里固定它有两个好处：
+`--now` only affects the content freshness checks. Pinning it in CI buys two things:
 
-- 同一提交重复跑，产物逐字节一致，适合缓存和 diff；
-- 比较两次提交时，分数变化不会混入“时间过去了几个月”。
+- repeated runs on the same commit produce byte-identical output, which suits caching and diffing;
+- when you compare two commits, the score delta cannot absorb several months of elapsed time.
 
-固定值不需要是今天；它代表“这次体检把哪一天当作参考时间”。
+The pinned value does not have to be today; it states which day this audit treats as the reference time.
 
-## 安全与数据
+## Security and data
 
-- 扫描只写 `.dsh-geo/`，不会碰站点仓库的其它文件；`--dir` 也只能指向 `.dsh-geo/` 内部。
-- 默认遵守 robots.txt、拒绝私网/元数据地址、限速限体积；CI 里不要用 `--no-robots` 或 `--allow-private` 去扫不属于你的站点。
-- 报告包含页面正文摘录（`latest.json` 的 `scan.pages[].facts.text`）。如果站点有未公开内容，上传 artifact 前先确认权限。
+- A scan writes only to `.dsh-geo/` and never touches other files in the site repository; `--dir` can only point inside `.dsh-geo/`.
+- By default the scan honours robots.txt, rejects private and metadata addresses, and rate-limits and caps response size; in CI, do not use `--no-robots` or `--allow-private` to scan a site that is not yours.
+- Reports contain excerpts of page body content (`scan.pages[].facts.text` in `latest.json`). If the site has non-public content, confirm permissions before uploading the artifact.
 
-## 定时体检
+## Scheduled audits
 
-不需要额外服务：用 GitHub Actions 的 `schedule` 每天跑一次，结果作为 artifact 或写入一个单独的报告仓库即可。
+No extra service is needed: run it once a day with the GitHub Actions `schedule` trigger and keep the result as an artifact or in a separate reports repository.
 
 ```yaml
 on:
@@ -117,9 +119,9 @@ on:
   workflow_dispatch:
 ```
 
-## 内置的 composite action
+## The bundled composite action
 
-本仓库自带一个 action（[action.yml](../action.yml)），不需要在站点仓库里写安装脚本：
+This repository ships an action ([action.yml](../action.yml)), so the site repository needs no install script:
 
 ```yaml
 - uses: actions/checkout@v4
@@ -132,21 +134,21 @@ on:
     now: 2026-11-29T00:00:00Z
 ```
 
-它输出 `total`、`grade`，并把 Markdown 摘要写入 job summary、上传报告 artifact。
+It outputs `total` and `grade`, writes the Markdown summary to the job summary, and uploads the report as an artifact.
 
-## 基线的正确用法
+## Using the baseline correctly
 
-1. 先用手动触发的 baseline workflow（[examples/geo-baseline.yml](../examples/geo-baseline.yml)）生成 `geo-baseline.json`；
-2. 下载 artifact，把它提交进仓库；
-3. PR workflow 引用这个文件做对比。
+1. Generate `geo-baseline.json` with the manually triggered baseline workflow ([examples/geo-baseline.yml](../examples/geo-baseline.yml));
+2. download the artifact and commit it to the repository;
+3. have the PR workflow reference that file for the comparison.
 
-工具只在**没有提供基线**时才写新基线；已有文件不会被本次运行覆盖，避免悄悄改掉被审阅过的门禁。
+The tool writes a new baseline only when **no baseline is supplied**; an existing file is never overwritten by the current run, so a gate that has already been reviewed cannot be changed silently.
 
-## 阈值的含义
+## What the threshold measures
 
-`--fail-under` 与 `--fail-on-regression` 衡量的是结构指标：
+`--fail-under` and `--fail-on-regression` measure structural signals:
 
-- 分数下降、规则回归 → 说明结构退化了；
-- 它们**不**衡量排名、流量或 AI 引用。
+- a dropped score or a regressed rule means the structure got worse;
+- they do **not** measure rankings, traffic, or AI citations.
 
-如果团队只想要回归门禁、不想卡绝对分数，把 `fail-under` 留空，只开 `fail-on-regression`。
+If the team wants a regression gate without an absolute score gate, leave `fail-under` empty and enable `fail-on-regression` alone.

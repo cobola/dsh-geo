@@ -1,159 +1,153 @@
-# 官方文档核对表
+# Official documentation cross-reference
 
-这份文件回答一个问题：**每条规则背后是哪个平台的哪句话？**
+This file answers one question: **for each rule, which platform said what, and where?**
 
-规则只能来自平台自己的公开说明——不是第三方教程、不是行业传闻。每当读到新的官方文档，先改这里，再改规则或文案，最后跑测试。
+A rule may only come from the platform's own public statements — not third-party tutorials, not industry rumour. Whenever you read a new official document, change this file first, then change the rule or the copy, and run the tests last.
 
-> 最近核对：2026-12-05。来源按「一手文档优先」排序，二手分析只在标注处出现，且不作为规则依据。
+> Last reviewed: 2026-12-05. Sources are ordered primary documentation first; second-hand analysis appears only where marked and is never used as the basis for a rule.
 
-## 一览
+## Overview
 
-| 官方文档 | 我们对应的规则 | 结论 |
+| Official documentation | The rules it maps to | Verdict |
 |---|---|---|
-| [Google：为生成式 AI 功能优化网站](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | 全部 SEO 基础规则 | **一致**：AI Overviews / AI Mode 没有额外要求，门槛是「已索引 + 可出 snippet」 |
-| [Google：AI features and your website](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | `disc.ai-preview-controls` | **已补齐（0.17.0）**：`nosnippet` / `data-nosnippet` / `max-snippet` 会把内容从 AI 摘要输入里移除；另有一道**站点级**开关在 Search Console，工具看不到 |
-| [Google SEO 入门指南](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) | 可发现性 / 可解析性大部分规则 | **一致**：规则本来就以它为底 |
-| [OpenAI Crawlers](https://developers.openai.com/api/docs/bots) | `disc.ai-crawler-policy` | **已修正**：`ChatGPT-User` 不是搜索爬虫 |
-| [Anthropic：爬虫说明](https://support.claude.com/en/articles/8896518) | `disc.ai-crawler-policy` | **已修正**：补上 `Claude-SearchBot`、`Claude-User` |
-| [Perplexity Crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | `disc.ai-crawler-policy` | **已修正**：`Perplexity-User` 通常不遵循 robots.txt |
-| [Bing：AI Performance in Webmaster Tools](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b?topicid=9f8e7d6c) | `bing` profile 的 limitation | **边界**：引用数据在这里，我们不访问后台 |
-| [Microsoft：From Discovery to Influence（AEO/GEO 指南）](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) | `trust` 维度 | **方向一致**：可信度、一致性、可验证性；无可机检项 |
-| [ChatGPT Business Hub](https://openai.com/index/introducing-businesses-chatgpt/) | — | **不纳入**：认领企业资料是外部商业动作，站内 HTML 证明不了 |
+| [Google: Optimizing for generative AI features on Google Search](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | all basic SEO rules | **Consistent**: AI Overviews / AI Mode add no extra requirements; the threshold is "indexed + eligible to show a snippet" |
+| [Google: AI features and your website](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | `disc.ai-preview-controls` | **Covered (0.17.0)**: `nosnippet` / `data-nosnippet` / `max-snippet` remove content from the input to AI summaries; there is also a **site-level** switch in Search Console that the tool cannot see |
+| [Google: SEO Starter Guide](https://developers.google.com/search/docs/fundamentals/seo-starter-guide) | most Discoverability / Parsability rules | **Consistent**: the rules were already based on it |
+| [OpenAI Crawlers](https://developers.openai.com/api/docs/bots) | `disc.ai-crawler-policy` | **Corrected**: `ChatGPT-User` is not a search crawler |
+| [Anthropic: crawler documentation](https://support.claude.com/en/articles/8896518) | `disc.ai-crawler-policy` | **Corrected**: added `Claude-SearchBot` and `Claude-User` |
+| [Perplexity Crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | `disc.ai-crawler-policy` | **Corrected**: `Perplexity-User` generally does not follow robots.txt |
+| [Bing: AI Performance in Webmaster Tools](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b?topicid=9f8e7d6c) | limitation of the `bing` profile | **Boundary**: the citation data lives here; we do not access the backend |
+| [Microsoft: From Discovery to Influence (AEO/GEO guide)](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) | the `trust` dimension | **Aligned in direction**: credibility, consistency, verifiability; nothing machine-checkable |
+| [ChatGPT Business Hub](https://openai.com/index/introducing-businesses-chatgpt/) | — | **Not included**: claiming a business profile is an external commercial action that on-site HTML cannot prove |
 
-## Google：生成式 AI 没有「额外优化清单」
+## Google: generative AI has no "extra optimisation checklist"
 
-官方原文的要点（见 [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)）：
+Key points from the official text (see [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)):
 
-- 出现在 AI Overviews / AI Mode 的门槛是：页面已被索引、允许以 snippet 形式展示，**且站点在
-  Search Console 的「生成式 AI」控件里没有被排除**（后者是站点级开关，工具读不到）；
-- 没有额外要求，也没有「特殊的 AI 优化」；不需要新的机器可读文件、不需要专门的 schema；
-- 限制展示的控制项会**同时限制 AI 摘要的输入**：`noindex`、`nosnippet`、`max-snippet`、`data-nosnippet`；
-- AI Overviews 属于 Google Search 服务，由普通 Search 索引与 snippet 资格门控。
+- the threshold for appearing in AI Overviews / AI Mode is: the page is already indexed, is allowed to be displayed as a snippet, **and the site is not excluded by the "generative AI" control in Search Console** (the latter is a site-level switch that the tool cannot read);
+- there are no extra requirements and no "special AI optimisation"; no new machine-readable files are needed and no dedicated schema is needed;
+- the controls that limit display **also limit the input to AI summaries**: `noindex`, `nosnippet`, `max-snippet`, `data-nosnippet`;
+- AI Overviews is part of the Google Search service and is gated by ordinary Search indexing and snippet eligibility.
 
-因此：
+Therefore:
 
-- 我们的规则**不发明** AI 专属要求（不要求 `llms.txt`、不要求特殊的 schema、不要求「为 AI 分块」），这与官方说法一致；
-- `llms.txt` 规则保持 `skip`/可选，并在文案里写明 Google Search 不使用它。
+- our rules **do not invent** AI-specific requirements (no `llms.txt` requirement, no special schema requirement, no "chunking for AI" requirement), which is consistent with the official statement;
+- the `llms.txt` rule stays `skip`/optional, and the copy states that Google Search does not use it.
 
-### `Google-Extended` 的准确含义
+### What `Google-Extended` actually means
 
-Google-Extended 是**独立产品 token，不是爬虫**（Google 明确说过它不会跑一个独立的 Google-Extended 爬虫）：它管理的是内容是否用于「Google 搜索之外」的生成式 AI 产品——训练未来的基础模型，以及为 Gemini / Vertex AI 提供 grounding。
-它**不影响** Search 与 AI Overviews，也不是排名信号（见 [Google-Extended 文档](https://developers.google.com/crawling/docs/google-extended)）。
+Google-Extended is a **separate product token, not a crawler** (Google explicitly states that it does not run a separate Google-Extended crawler): it governs whether content is used for generative AI products outside Google Search — training future foundation models, and providing grounding for Gemini / Vertex AI.
+It **does not affect** Search or AI Overviews, and it is not a ranking signal (see the [Google-Extended documentation](https://developers.google.com/crawling/docs/google-extended)).
 
-所以 robots.txt 里拒绝 `Google-Extended` 是训练决策，不应被读成「放弃 AI 搜索可见性」。
+So refusing `Google-Extended` in robots.txt is a training decision and should not be read as "giving up AI search visibility".
 
-## OpenAI：三个爬虫，三种用途
+## OpenAI: three crawlers, three purposes
 
-来自 [OpenAI Crawlers](https://developers.openai.com/api/docs/bots)：
+From [OpenAI Crawlers](https://developers.openai.com/api/docs/bots):
 
-| UA | 用途 | 关掉会怎样 |
+| UA | Purpose | What happens if it is blocked |
 |---|---|---|
-| `OAI-SearchBot` | 为 ChatGPT 搜索结果抓取 | 不再出现在 ChatGPT 搜索答案里（仍可能作为导航链接出现） |
-| `GPTBot` | 训练基础模型 | 内容不用于训练；与搜索可见性无关 |
-| `ChatGPT-User` | 用户提问时的页面访问（非自动爬取） | **不决定**是否被搜索收录；官方说明 robots.txt 规则可能不适用 |
-| `OAI-AdsBot` | 校验投放广告的落地页 | 与训练、搜索均无关 |
+| `OAI-SearchBot` | crawls for ChatGPT search results | no longer appears in ChatGPT search answers (it may still appear as a navigational link) |
+| `GPTBot` | trains foundation models | content is not used for training; unrelated to search visibility |
+| `ChatGPT-User` | page visits when a user asks a question (not automatic crawling) | **does not decide** whether the page is indexed for search; the official documentation states that robots.txt rules may not apply |
+| `OAI-AdsBot` | validates landing pages for ads being served | unrelated to both training and search |
 
-另外两点进入规则文案：允许两个搜索/训练爬虫时，OpenAI 可能复用一次抓取；robots.txt 改动约 **24 小时**生效。
+Two further points feed into the rule copy: when both the search and training crawlers are allowed, OpenAI may reuse a single fetch; changes to robots.txt take effect in about **24 hours**.
 
-## Anthropic：三个爬虫
+## Anthropic: three crawlers
 
-来自 [Anthropic 支持文档](https://support.claude.com/en/articles/8896518)（2026-11-04 更新）：
+From the [Anthropic support documentation](https://support.claude.com/en/articles/8896518) (updated 2026-11-04):
 
-| UA | 用途 | 关掉会怎样 |
+| UA | Purpose | What happens if it is blocked |
 |---|---|---|
-| `ClaudeBot` | 训练 | 内容排除出训练数据集 |
-| `Claude-SearchBot` | 搜索索引质量 | 官方措辞是「may reduce」，可能降低可见性与准确性 |
-| `Claude-User` | 用户提问时的访问 | 可能降低「用户主动搜索」场景的可见性；**它遵循 robots.txt**，Disallow 就是官方给出的退出方式 |
+| `ClaudeBot` | training | content is excluded from the training dataset |
+| `Claude-SearchBot` | search index quality | the official wording is "may reduce": it may reduce visibility and accuracy |
+| `Claude-User` | visits when a user asks a question | may reduce visibility in "user-initiated search" scenarios; **it follows robots.txt**, and Disallow is the opt-out mechanism the official documentation gives |
 
-补充事实：
+Additional facts:
 
-- 支持非标准 `Crawl-delay`；
-- 2026-10-30 起，Anthropic 开始识别 IETF 草案里的「不允许 AI 训练」机器可读信号；
-- **用 IP 封禁来 opt-out 并不可靠**（会同时阻止它读取 robots.txt）。
+- the non-standard `Crawl-delay` is supported;
+- from 2026-10-30, Anthropic began honouring the machine-readable "no AI training" signal in the IETF draft;
+- **opting out by IP blocking is not reliable** (it also prevents it from reading robots.txt).
 
-最后一条对我们的意义：工具只读 robots.txt，无法验证 WAF / IP 层是否把这些 bot 挡在门外——这条写进 README 的边界。
+What the last point means for us: the tool only reads robots.txt and cannot verify whether a WAF / IP layer is keeping these bots out — this is written into the boundaries section of the README.
 
-## Perplexity：两个爬虫
+## Perplexity: two crawlers
 
-来自 [Perplexity Crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)：
+From [Perplexity Crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers):
 
-| UA | 用途 | 关掉会怎样 |
+| UA | Purpose | What happens if it is blocked |
 |---|---|---|
-| `PerplexityBot` | 搜索索引（不用于训练） | 不被 Perplexity 搜索引用 |
-| `Perplexity-User` | 用户提问时的访问 | 官方明说「通常忽略 robots.txt」，因此 Disallow 基本无效 |
+| `PerplexityBot` | search index (not used for training) | not cited by Perplexity search |
+| `Perplexity-User` | visits when a user asks a question | the official documentation explicitly states that it "generally ignores robots.txt", so Disallow is largely ineffective |
 
-同理，OpenAI 对 `ChatGPT-User` 的措辞是「robots.txt 规则**可能**不适用」，不是「忽略」。三个 fetcher
-的行为各不相同，所以工具在证据里逐个引用，不套一句统一说法。
+By the same token, OpenAI's wording for `ChatGPT-User` is "robots.txt rules **may** not apply", not "ignores". The three fetchers behave differently, so the tool cites each one individually in the evidence rather than applying one blanket statement.
 
-官方还给出 WAF（Cloudflare / AWS）放行配置与 IP 段来源，并说明改动约 24 小时生效。这些是运维动作，静态 HTML 无法验证，只在文案里提示。
+The official documentation also gives WAF (Cloudflare / AWS) allow rules and the source of its IP ranges, and states that changes take effect in about 24 hours. These are operational actions that static HTML cannot verify, so they are only surfaced as a note in the copy.
 
-## Bing：引用数据在 Webmaster Tools，不在 HTML 里
+## Bing: citation data lives in Webmaster Tools, not in the HTML
 
-[Bing AI Performance](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b?topicid=9f8e7d6c)（2026-02-10 公测）第一次给出第一方数据：哪些页面被 Copilot / Bing AI 答案 / 合作方引用、对应的 grounding 查询、引用趋势。
+[Bing AI Performance](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b?topicid=9f8e7d6c) (public beta 2026-02-10) provides first-party data for the first time: which pages are cited by Copilot / Bing AI answers / partners, the corresponding grounding queries, and citation trends.
 
-我们的立场不变：**这是平台后台数据，不访问、不抓取、不评分**。`bing` profile 的 limitation 已写明「引用表现去 BWT 看」。
+Our position is unchanged: **this is platform backend data; we do not access it, crawl it or score it**. The limitation of the `bing` profile already says that the citation data lives in the AI Performance report in Bing Webmaster Tools, which this tool does not access.
 
-## Microsoft：AEO/GEO 指南
+## Microsoft: AEO/GEO guidance
 
-[From Discovery to Influence](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) 是营销与数据策略文档：三类 AI 系统、三层数据、可信度与一致性。方向与我们的 `trust` 维度一致（身份可核实、内容一致、声明可验证），但**没有新增可机检项**，不据此加规则。
+[From Discovery to Influence](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) is a marketing and data strategy document: three classes of AI system, three layers of data, credibility and consistency. Its direction is consistent with our `trust` dimension (verifiable identity, consistent content, verifiable claims), but it **adds no machine-checkable items**, so we do not add rules on its basis.
 
 ## ChatGPT Business Hub
 
-[Businesses in ChatGPT](https://openai.com/index/introducing-businesses-chatgpt/)（2026-11 公测）允许企业认领资料、管理信息。这是外部商业动作：站内 HTML 无法证明「是否已认领」，工具不检测、不评分，仅在需要时作为人工建议列出。
+[Businesses in ChatGPT](https://openai.com/index/introducing-businesses-chatgpt/) (public beta 2026-11) lets businesses claim a profile and manage their information. This is an external commercial action: on-site HTML cannot prove whether a profile has been claimed, so the tool does not detect or score it, and lists it only as a manual suggestion when relevant.
 
-## 这次核对带来的修改
+## Changes this review produced
 
-**规则与爬虫表（0.16.1）**
+**Rules and crawler table (0.16.1)**
 
-- `AI_CRAWLERS` 从 11 个增加到 13 个：补 `claude-searchbot`（search）、`claude-user`（fetcher）；
-- `chatgpt-user`、`perplexity-user` 的角色从 `search` 改为 `fetcher`：它们不决定搜索收录，Perplexity-User 官方说明基本忽略 robots.txt；
-- 新增 `fetcher` 角色：拦截它们只作为说明，不再计入「搜索爬虫被阻止」，避免把一个合理策略误判为缺陷；
-- `disc.ai-crawler-policy` 的修复文案改为按用途给建议（保留三条搜索爬虫、训练爬虫可拒绝），并写明 24 小时生效；
-- 测试补了两个方向：只拦 fetcher 判 pass；拦光三个搜索爬虫才判 fail。
+- `AI_CRAWLERS` grew from 11 to 13: added `claude-searchbot` (search) and `claude-user` (fetcher);
+- the role of `chatgpt-user` and `perplexity-user` changed from `search` to `fetcher`: they do not determine search indexing, and the official documentation states that Perplexity-User generally ignores robots.txt;
+- added the `fetcher` role: blocking them is reported for information only and is no longer counted as "search crawler blocked", to avoid misreading a reasonable policy as a defect;
+- the repair copy for `disc.ai-crawler-policy` now gives advice by purpose (keep the three search crawlers, training crawlers may be refused) and states the 24-hour delay;
+- tests now cover both directions: blocking only the fetcher is a pass; blocking all three search crawlers is a fail.
 
-**文档**
+**Documentation**
 
-- `docs/GOOGLE.md`：补「AI 功能门槛是索引 + snippet 资格」与 snippet 控制项；
-- README「已知边界」：补 WAF / IP 层不可见；
-- 本文件：逐条对应到规则。
+- `docs/GOOGLE.md`: added "the AI feature threshold is index status + snippet eligibility" and the snippet controls;
+- README "known boundaries": added that the WAF / IP layer is invisible;
+- this file: mapped each item to a rule.
 
-## Apple：Applebot 决定 Apple 搜索，Applebot-Extended 才是训练开关
+## Apple: Applebot decides Apple search; Applebot-Extended is the training switch
 
-来自 [About Applebot](https://support.apple.com/en-us/119829)：
+From [About Applebot](https://support.apple.com/en-us/119829):
 
-- `Applebot` 是搜索爬虫，数据用于 Spotlight、Siri、Safari 等 Apple 搜索场景；
-- `Applebot-Extended` 是 token，**不抓页面**，只决定 Apple 如何使用 Applebot 已抓到的内容训练模型，
-  Apple 明确说它「不参与搜索排名」；
-- Applebot 有一条特殊回退：robots.txt 没写 Applebot 但写了 Googlebot 时，Applebot 会**跟随 Googlebot 规则**。
-  所以封 Googlebot 也会把站点从 Apple 搜索里拿掉——这条写进了 Googlebot 规则的证据。
+- `Applebot` is the search crawler; its data is used for Apple search surfaces such as Spotlight, Siri and Safari;
+- `Applebot-Extended` is a token that **does not fetch pages**; it only determines how Apple uses content Applebot has already fetched to train models, and Apple explicitly states that it "plays no part in search ranking";
+- Applebot has a special fallback: when robots.txt does not mention Applebot but does mention Googlebot, Applebot **follows the Googlebot rules**.
+  So blocking Googlebot also removes the site from Apple search — this is written into the evidence for the Googlebot rule.
 
-## OpenAI / Anthropic / Perplexity 之外的用途未公开爬虫
+## Crawlers with unpublished uses outside OpenAI / Anthropic / Perplexity
 
-`CCBot` 与 `ByteSpider` 的运营方都没有公开说明数据是否用于模型训练，`anthropic-ai` 这个 token
-在 Anthropic 当前文档里已不再出现。工具把它们归为 `unspecified`：只报告站点拦了它们，**不宣称**
-它们是「训练爬虫」。
+The operators of `CCBot` and `ByteSpider` have not published whether their data is used for model training, and the `anthropic-ai` token no longer appears in Anthropic's current documentation. The tool classifies them as `unspecified`: it only reports that the site blocks them and **does not claim** they are "training crawlers".
 
-## 可达性与工程卫生（0.17.0 补充）
+## Reachability and engineering hygiene (0.17.0 addition)
 
-这些检查的依据不是某一家 AI 厂商的「优化建议」，而是厂商自己公布的**控制面与运维事实**：
+These checks are based not on any one AI vendor's "optimisation advice" but on the **control surfaces and operational facts** the vendors themselves publish:
 
-| 检查 | 依据 |
+| Check | Basis |
 |---|---|
-| `disc.ai-crawler-reachability` | OpenAI 建议「允许发布 IP 段的请求」，Perplexity 给出 WAF 放行配置与 `cf-mitigated` 行为；robots.txt 只声明意图，不代表边缘放行 |
-| `disc.soft-404` | 抓取器按 HTTP 状态判断页面是否存在；200 的「未找到」页会被当真实页面索引 |
-| `disc.host-consistency` | canonical 与 sitemap 是权威 URL 的来源；指向预览域会把权重记到临时域名上 |
-| `trust.entity-id-resolves` | JSON-LD 的 `@id` 是图里的节点引用，悬空引用无法把作者/发布者关联到实体 |
+| `disc.ai-crawler-reachability` | OpenAI recommends "allowing requests from the published IP ranges"; Perplexity provides WAF allow rules and documents the `cf-mitigated` behaviour; robots.txt only declares intent and does not mean the edge lets the request through |
+| `disc.soft-404` | crawlers decide whether a page exists by HTTP status; a 200 "not found" page is indexed as a real page |
+| `disc.host-consistency` | canonical and sitemap are the source of authoritative URLs; pointing at a preview domain credits signals to a temporary domain |
+| `trust.entity-id-resolves` | the `@id` in JSON-LD is a node reference in the graph; a dangling reference cannot associate the author/publisher with the entity |
 
-判断边界：边缘探测从审计机 IP 发起，只能证明「存在针对该 UA 的规则」，不能证明真实爬虫
-IP 也被拦截；soft-404 只探测一个固定路径；host 一致性只看主机名，不判断多域名策略是否合理。
+Decision boundaries: the edge probe is sent from the auditing machine's IP, so it can only prove "a rule exists for that user agent", not that real crawler IPs are also blocked; soft-404 probes a single fixed path; host consistency looks only at the hostname and does not judge whether a multi-domain policy is reasonable.
 
-## M4 做了什么（0.17.0）
+## What M4 did (0.17.0)
 
-`disc.ai-preview-controls`（可发现性，权重 2，根因 `ai-preview`）已经落地：
+`disc.ai-preview-controls` (Discoverability, weight 2, root cause `ai-preview`) is implemented:
 
-- `nosnippet` 或 `max-snippet:0`（来自 `<meta name="robots">` 或 `X-Robots-Tag`）判 fail：
-  页面明确要求不展示摘要，Google 的生成式 AI 功能拿不到正文输入；
-- 正文里出现 `data-nosnippet` 判 warn：局部保护敏感段落是合理的，覆盖正文主体才有问题；
-- 页面本身 `noindex` 时 `skip`：先解决索引问题，展示控制不单独计分。
+- `nosnippet` or `max-snippet:0` (from `<meta name="robots">` or `X-Robots-Tag`) is fail:
+  the page explicitly asks not to show a snippet, so Google's generative AI features get no body content input;
+- `data-nosnippet` in the body content is warn: protecting sensitive passages locally is reasonable; the problem arises when it covers the main body;
+- when the page itself is `noindex`, the result is `skip`: fix indexing first, and display controls are not scored separately.
 
-这仍是「声明层」判断：工具看不到 Google 是否真的因此把页面排除，只验证站点自己给出的控制项。
+This is still a declaration-layer judgement: the tool cannot see whether Google actually excludes the page as a result, and only verifies the controls the site itself declares.

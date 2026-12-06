@@ -4,7 +4,7 @@
  *
  * Commands:
  *   scan <url>           audit a site; optionally persist and diff
- *   fix-plan             turn the latest (or named) report into a fix list
+ *   fix-plan             turn the latest (or named) report into a repair list
  *   history              list saved audits in .dsh-geo/history
  *   diff <a> <b>         compare two saved reports
  */
@@ -36,7 +36,8 @@ Usage:
   dsh-geo --help | --version
 
 mcp:
-  Runs an MCP stdio server exposing geo_scan, geo_fix_plan and geo_history.
+  Runs an MCP stdio server exposing geo_scan, geo_fix_plan, geo_generate_llms,
+  geo_generate_faq and geo_history.
   Register it in an MCP client as: npx -y @cobola/dsh-geo mcp
   Reports are written to <cwd>/.dsh-geo/ for the directory you start it in.
 
@@ -63,7 +64,7 @@ ci options (for CI jobs):
 scan options:
   --json                 Print { scan, score } as JSON.
   --save                 Write .dsh-geo/latest.json, history/, report.md and diff.
-  --dir <path>           Report directory inside .dsh-geo/ (default .dsh-geo).
+  --dir <path>           Report directory, confined to .dsh-geo/ (default .dsh-geo).
   --fail-under <score>   Exit 3 when the total is below this score (0–100).
   --max-pages <n>        Pages to crawl (default 6).
   --now <iso>            Reference time for freshness; reuse it to isolate code changes.
@@ -92,7 +93,7 @@ history options:
 
 Exit codes: 0 completed, 1 error, 2 usage, 3 score below --fail-under.
 
-Reports stay inside <cwd>/.dsh-geo/. The scanner honors robots.txt, refuses
+Reports stay inside <cwd>/.dsh-geo/. The scanner honours robots.txt, refuses
 private destinations, and rate-limits requests by default.`;
 
 function defaults() {
@@ -208,50 +209,50 @@ function signed(value) {
 
 function renderScan(report, scan, extras = {}) {
   const lines = [];
-  lines.push(`GEO 体检  ${report.startUrl}`);
-  lines.push(`总分 ${report.total} / 100  ${bar(report.total)}  ${report.grade}（${report.gradeLabel}）`);
-  lines.push(`${scan.stats.pages} 个页面 · ${report.findings.length} 项检查 · 通过 ${report.counts.pass} / 部分 ${report.counts.warn} / 失败 ${report.counts.fail} / 不适用 ${report.counts.skip}`);
-  lines.push(`规则 ${report.rubricVersion} · 排序 ${report.sortVersion ?? '未知'}`);
+  lines.push(`GEO audit  ${report.startUrl}`);
+  lines.push(`Total score ${report.total} / 100  ${bar(report.total)}  ${report.grade} (${report.gradeLabel})`);
+  lines.push(`${scan.stats.pages} pages · ${report.findings.length} checks · Pass ${report.counts.pass} / Partial ${report.counts.warn} / Fail ${report.counts.fail} / N/A ${report.counts.skip}`);
+  lines.push(`Rubric version ${report.rubricVersion} · Ordering version ${report.sortVersion ?? 'unknown'}`);
   lines.push('');
   for (const dimension of report.dimensions) {
-    lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  权重 ${dimension.weight}`);
+    lines.push(`${dimension.title.padEnd(6, ' ')} ${String(dimension.score).padStart(5, ' ')}  ${bar(dimension.score)}  Weight ${dimension.weight}`);
   }
   if (Array.isArray(report.pillars) && report.pillars.length > 0) {
     lines.push('');
-    lines.push(report.pillars.map((pillar) => `${pillar.title} ${pillar.score}`).join('  ·  ') + '   （支柱视图）');
+    lines.push(report.pillars.map((pillar) => `${pillar.title} ${pillar.score}`).join('  ·  ') + '   (pillar view)');
   }
   for (const platform of report.platforms ?? []) {
-    lines.push(`${platform.title.padEnd(14, ' ')} ${String(platform.total).padStart(5, ' ')}  ${bar(platform.total)}  平台参考分（不计入总分）`);
+    lines.push(`${platform.title.padEnd(14, ' ')} ${String(platform.total).padStart(5, ' ')}  ${bar(platform.total)}  Platform reference score (not in total)`);
   }
   if (report.blockedByRobots) {
     lines.push('');
-    lines.push('robots.txt 拒绝了扫描 UA，未抓取任何页面。用 --no-robots 可在本地显式绕过。');
+    lines.push('robots.txt disallows the scan\'s user agent, so no pages were fetched. Pass --no-robots to bypass this explicitly on your own machine.');
   }
   if (extras.diff) {
     lines.push('');
     const engineNotes = describeEngineMismatch(extras.diff);
-    for (const note of engineNotes) lines.push(`注意：${note}`);
+    for (const note of engineNotes) lines.push(`Note: ${note}`);
     if (engineNotes.length > 0) lines.push('');
-    lines.push(`对照上次 ${extras.diff.previous.scannedAt}：${extras.diff.total.before} → ${extras.diff.total.after}（${signed(extras.diff.total.delta)}）`);
-    if (extras.diff.fixed.length > 0) lines.push(`已修复：${extras.diff.fixed.map((entry) => entry.ruleId).join(', ')}`);
-    if (extras.diff.regressed.length > 0) lines.push(`出现回归：${extras.diff.regressed.map((entry) => entry.ruleId).join(', ')}`);
+    lines.push(`Compared with last scan ${extras.diff.previous.scannedAt}: ${extras.diff.total.before} → ${extras.diff.total.after} (${signed(extras.diff.total.delta)})`);
+    if (extras.diff.fixed.length > 0) lines.push(`Fixed: ${extras.diff.fixed.map((entry) => entry.ruleId).join(', ')}`);
+    if (extras.diff.regressed.length > 0) lines.push(`Regressed: ${extras.diff.regressed.map((entry) => entry.ruleId).join(', ')}`);
   }
   if (report.actions.length > 0) {
     lines.push('');
-    lines.push('优先修复（按「改完总分大约涨几分」从大到小；相同时先改成本低的）：');
+    lines.push('Repair list (largest expected gain in the total score first; ties go to the cheaper fix):');
     report.actions.forEach((action, index) => {
-      const cost = action.effortLabel ? `，${action.effortLabel}` : '';
-      lines.push(`${index + 1}. [${action.dimensionTitle} 权重${action.weight}，改完约 +${action.impact} 分${cost}] ${action.title} — ${action.evidence}`);
+      const cost = action.effortLabel ? `, ${action.effortLabel}` : '';
+      lines.push(`${index + 1}. [${action.dimensionTitle} weight ${action.weight}, about +${action.impact} points${cost}] ${action.title} — ${action.evidence}`);
       lines.push(`   → ${action.fix}`);
     });
   }
   if (extras.paths) {
     lines.push('');
-    lines.push(`已保存：${extras.paths.latest} · ${extras.paths.report}`);
-    lines.push(`生成修复清单：dsh-geo fix-plan --dir ${extras.dir ?? '.dsh-geo'}`);
+    lines.push(`Saved: ${extras.paths.latest} · ${extras.paths.report}`);
+    lines.push(`Generate a fix plan: dsh-geo fix-plan --dir ${extras.dir ?? '.dsh-geo'}`);
   } else {
     lines.push('');
-    lines.push('加 --save 可把完整报告写入 .dsh-geo/，并与上次扫描对比。');
+    lines.push('Add --save to write the full report into .dsh-geo/ and compare it with the previous scan.');
   }
   return lines.join('\n');
 }
@@ -331,20 +332,20 @@ async function commandFixPlan(positionals, options) {
     return 0;
   }
   const lines = [];
-  lines.push(`修复清单：${path.relative(cwd, paths.planPath)}（${plan.actions.length} 项）`);
-  lines.push(`目标：${payload.url ?? payload.score.startUrl} · ${payload.score.total} / 100 ${payload.score.grade}`);
+  lines.push(`Fix plan: ${path.relative(cwd, paths.planPath)} (${plan.actions.length} items)`);
+  lines.push(`Target: ${payload.url ?? payload.score.startUrl} · ${payload.score.total} / 100 ${payload.score.grade}`);
   if (payload.diff) {
-    lines.push(`对照上次 ${payload.diff.previous.scannedAt}：${payload.diff.total.before} → ${payload.diff.total.after}（${signed(payload.diff.total.delta)}）`);
+    lines.push(`Compared with last scan ${payload.diff.previous.scannedAt}: ${payload.diff.total.before} → ${payload.diff.total.after} (${signed(payload.diff.total.delta)})`);
   }
   if (plan.actions.length === 0) {
-    lines.push('所有检查项均已通过，没有需要修复的项。');
+    lines.push('All checks pass; nothing to fix.');
   } else {
     lines.push('');
     plan.actions.slice(0, 8).forEach((action, index) => {
-      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight}分] ${action.title} — ${action.evidence}`);
+      lines.push(`${index + 1}. [${action.dimensionTitle} ${action.weight} points] ${action.title} — ${action.evidence}`);
       lines.push(`   → ${action.fix}`);
     });
-    if (plan.actions.length > 8) lines.push(`… 其余 ${plan.actions.length - 8} 项见清单文件`);
+    if (plan.actions.length > 8) lines.push(`… ${plan.actions.length - 8} more items are in the plan file`);
   }
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;
@@ -363,9 +364,9 @@ async function commandHistory(positionals, options) {
     process.stdout.write(`No saved audits in ${path.relative(cwd, storeDir)}/history\n`);
     return 0;
   }
-  const lines = [`最近 ${entries.length} 次扫描（${path.relative(cwd, storeDir)}/history）：`, ''];
+  const lines = [`Last ${entries.length} scans (${path.relative(cwd, storeDir)}/history):`, ''];
   for (const entry of entries) {
-    lines.push(`${entry.savedAt ?? '未知时间'}  ${String(entry.total).padStart(5, ' ')} ${entry.grade}  ${entry.url ?? ''}`);
+    lines.push(`${entry.savedAt ?? 'unknown time'}  ${String(entry.total).padStart(5, ' ')} ${entry.grade}  ${entry.url ?? ''}`);
     lines.push(`  ${path.relative(cwd, entry.path)}`);
   }
   process.stdout.write(`${lines.join('\n')}\n`);
@@ -382,18 +383,18 @@ async function commandDiff(positionals, options) {
     return 0;
   }
   const lines = [];
-  lines.push(`${before.score.startUrl ?? '<before>'}  ${diff.total.before} → ${diff.total.after}（${signed(diff.total.delta)}）`);
+  lines.push(`${before.score.startUrl ?? '<before>'}  ${diff.total.before} → ${diff.total.after} (${signed(diff.total.delta)})`);
   const engineNotes = describeEngineMismatch(diff);
-  for (const note of engineNotes) lines.push(`注意：${note}`);
+  for (const note of engineNotes) lines.push(`Note: ${note}`);
   lines.push('');
   for (const dimension of diff.dimensions) {
     if (dimension.delta === 0) continue;
-    lines.push(`${dimension.title}：${dimension.before} → ${dimension.after}（${signed(dimension.delta)}）`);
+    lines.push(`${dimension.title}: ${dimension.before} → ${dimension.after} (${signed(dimension.delta)})`);
   }
   lines.push('');
-  lines.push(`已修复 ${diff.counts.fixed} 项${diff.fixed.length > 0 ? `：${diff.fixed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
-  lines.push(`回归 ${diff.counts.regressed} 项${diff.regressed.length > 0 ? `：${diff.regressed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
-  lines.push(`仍未通过 ${diff.counts.stillFailing} 项`);
+  lines.push(`Fixed ${diff.counts.fixed}${diff.fixed.length > 0 ? `: ${diff.fixed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
+  lines.push(`Regressed ${diff.counts.regressed}${diff.regressed.length > 0 ? `: ${diff.regressed.map((entry) => entry.ruleId).join(', ')}` : ''}`);
+  lines.push(`Still failing ${diff.counts.stillFailing}`);
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;
 }
@@ -504,7 +505,7 @@ async function commandTrend(positionals, options) {
     process.stdout.write(`No saved audits in ${path.relative(cwd, storeDir)}/history\n`);
     return 4;
   }
-  const lines = [`最近 ${entries.length} 次扫描：`, ''];
+  const lines = [`Last ${entries.length} scans:`, ''];
   for (const entry of entries) {
     const when = (entry.scannedAt ?? '').slice(0, 10);
     lines.push(`${when}  ${String(entry.total).padStart(5)} ${entry.grade}  ${bar(entry.total)}`);
@@ -514,7 +515,7 @@ async function commandTrend(positionals, options) {
   if (entries.length > 1) {
     const delta = Math.round((last.total - first.total) * 10) / 10;
     lines.push('');
-    lines.push(`合计变化：${first.total} → ${last.total}（${delta > 0 ? '+' : ''}${delta}）`);
+    lines.push(`Net change: ${first.total} → ${last.total} (${delta > 0 ? '+' : ''}${delta})`);
   }
   process.stdout.write(`${lines.join('\n')}\n`);
   return 0;

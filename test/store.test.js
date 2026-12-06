@@ -55,7 +55,7 @@ test('writeAudit persists latest, history and report.md; readLatest round-trips'
     assert.equal(latest.scan.stats.pages, 1);
 
     const markdown = await fs.readFile(paths.reportPath, 'utf8');
-    assert.match(markdown, /GEO 体检报告/);
+    assert.match(markdown, /GEO audit report/);
 
     const entries = await listAudits(storeDir, 5);
     assert.equal(entries.length, 1);
@@ -105,7 +105,7 @@ test('fix plans are written inside the store and can be read back', async () => 
     const paths = await writeFixPlan(storeDir, plan);
     assert.ok(paths.planPath.endsWith('fix-plan.md'));
     const loaded = await readFixPlan(storeDir);
-    assert.match(loaded.markdown, /GEO 修复清单/);
+    assert.match(loaded.markdown, /GEO repair list/);
     assert.equal(loaded.json.actionCount, plan.actions.length);
   } finally {
     await fs.rm(cwd, { recursive: true, force: true });

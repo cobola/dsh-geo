@@ -42,9 +42,9 @@ test('CLI human output summarises dimensions and top fixes', async () => {
   const server = await startFixtureServer('good-static');
   try {
     const { stdout } = await exec(process.execPath, [CLI, 'scan', server.url('/'), ...commonArgs], { cwd: ROOT });
-    assert.match(stdout, /总分 100 \/ 100/);
-    assert.match(stdout, /可发现性/);
-    assert.match(stdout, /机器说明书/);
+    assert.match(stdout, /Total score 100 \/ 100/);
+    assert.match(stdout, /Discoverability/);
+    assert.match(stdout, /Machine manifest/);
   } finally {
     await server.close();
   }
@@ -78,8 +78,8 @@ test('scan --save writes reports, fix-plan and history work, and diff compares r
   try {
     const scanArgs = [CLI, 'scan', server.url('/'), '--save', '--allow-private', '--rate-limit', '0'];
     const first = await exec(process.execPath, [...scanArgs, '--now', '2026-06-15T00:00:00Z'], { cwd });
-    assert.match(first.stdout, /已保存/);
-    assert.match(first.stdout, /GEO 体检/);
+    assert.match(first.stdout, /Saved: .dsh-geo\/latest\.json/);
+    assert.match(first.stdout, /GEO audit/);
 
     const latest = JSON.parse(await fs.readFile(path.join(cwd, '.dsh-geo/latest.json'), 'utf8'));
     assert.equal(latest.score.total, 74.2);
@@ -92,7 +92,7 @@ test('scan --save writes reports, fix-plan and history work, and diff compares r
     await fs.access(path.join(cwd, '.dsh-geo/fix-plan.md'));
 
     const second = await exec(process.execPath, [...scanArgs, '--now', '2026-06-16T00:00:00Z'], { cwd });
-    assert.match(second.stdout, /对照上次 2026-06-15/);
+    assert.match(second.stdout, /Compared with last scan 2026-06-15/);
 
     const history = JSON.parse((await exec(process.execPath, [CLI, 'history', '--json'], { cwd })).stdout);
     assert.equal(history.length, 2);
@@ -141,8 +141,8 @@ test('trend reads history and reports the overall change', async () => {
       await exec(process.execPath, [CLI, 'scan', server.url('/'), '--save', '--allow-private', '--rate-limit', '0', '--now', now], { cwd });
     }
     const text = await exec(process.execPath, [CLI, 'trend', '--limit', '5'], { cwd });
-    assert.match(text.stdout, /最近 2 次扫描/);
-    assert.match(text.stdout, /合计变化/);
+    assert.match(text.stdout, /Last 2 scans/);
+    assert.match(text.stdout, /Net change/);
 
     const json = await exec(process.execPath, [CLI, 'trend', '--json'], { cwd });
     const entries = JSON.parse(json.stdout);

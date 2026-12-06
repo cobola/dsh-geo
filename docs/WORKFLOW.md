@@ -1,92 +1,92 @@
-# 一次完整的「改 → 扫 → 验证」
+# One full change → scan → verify loop
 
-这份文档跟的是一个真实循环：发现问题、改代码、证明改对了。全程不改站点以外的任何东西。
+This document follows a real loop: find a problem, change the code, prove the change worked. Nothing outside the site is touched at any point.
 
-## 1. 先问一句，拿到基线
+## 1. Ask once, get a baseline
 
-在网站项目里：
+Inside the website project:
 
 ```text
-我这个站的 GEO 得分怎么样？
+How does my site's GEO score look?
 ```
 
-工具从项目里找出站点（Nginx `server_name`、`CNAME`、或 `package.json` 的 `dshGeo.site`），扫描后得到：
+The tool locates the site from the project (Nginx `server_name`, `CNAME`, or `dshGeo.site` in `package.json`), scans it, and returns:
 
 ```text
-GEO score: 79.1/100 (B 可用) — https://example.com/
+GEO score: 79.1/100 (B Usable) — https://example.com/
 6 page(s), 36 pass / 9 partial / 5 fail / 6 n/a
 Saved: .dsh-geo/latest.json
 ```
 
-**把这次结果当作基线。** 之后所有对比都以它为准。
+**Treat this result as the baseline.** Every later comparison is measured against it.
 
-## 2. 看清单，不是看列表
+## 2. Read the plan, not the list
 
 ```sh
 dsh-geo fix-plan
 ```
 
-输出里有「按根因分组」一节：
+The output has a "grouped by root cause" section:
 
 ```text
-| 根因                     | 条目 | 内聚成本     |
-|--------------------------|------|--------------|
-| 内容形态（问答、摘要…）    | 6    | 改模板或内容 |
-| 标题、描述与日期等元数据   | 2    | 改几行       |
-| 服务端渲染（正文是否直出） | 2    | 动架构       |
+| Root cause                           | Items | Effort              |
+|--------------------------------------|-------|---------------------|
+| Content shape (Q&A, summary…)        | 6     | template or content |
+| Metadata (title, description, dates) | 2     | a few lines         |
+| Server rendering (is the body sent?) | 2     | architecture        |
 ```
 
-同一组里的失败通常一次改动就能一起解决。先做「改几行」的组，再动「动架构」的。
+Failures in the same group usually clear with one change. Work the `a few lines` groups first, then the `architecture` ones.
 
-## 3. 挑一条改，只改一条
+## 3. Pick one item and change only that
 
-例子：`cite.freshness` 判失败，证据是「未声明任何发布日期或更新日期」。
+Example: `cite.freshness` fails, with the evidence "no publication or update date declared".
 
-改法在清单里写着：输出 `datePublished`/`dateModified`，并在正文显示「最后更新日期」。
+The fix is in the plan: emit `datePublished`/`dateModified`, and show a last-updated date in the body content.
 
-在模板里加：
+Add this to the template:
 
 ```html
-<time datetime="2026-11-30">最后更新：2026 年 11 月 30 日</time>
+<time datetime="2026-11-30">Last updated: November 30, 2026</time>
 ```
 
-**只改这一处**，其他不动。这样复扫时能明确知道是这一处造成了变化。
+**Change only this one place** and leave everything else alone. That way the re-scan tells you unambiguously that this change caused the movement.
 
-## 4. 用同一个参考时间复扫
+## 4. Re-scan with the same reference time
 
 ```sh
 dsh-geo scan https://example.com --now 2026-11-30T00:00:00Z --save
 ```
 
-`--now` 必须和上次一致。否则「内容新鲜度」这类检查会因为时间流逝而变化，你就分不清是代码改了还是时间过了。
+`--now` must match the previous run. Otherwise checks such as content freshness shift as time passes, and you cannot tell whether the code changed or the clock did.
 
-结果里的对比：
+The comparison in the result:
 
 ```text
-对照上次 2026-11-30T00:00:00.000Z：79.1 → 81.4（+2.3）
+Against previous 2026-11-30T00:00:00.000Z: 79.1 → 81.4 (+2.3)
 ```
 
-## 5. 看 diff 确认改对了
+## 5. Read the diff to confirm the fix
 
 ```sh
-dsh-geo diff .dsh-geo/history/<上次>.json .dsh-geo/latest.json
+dsh-geo diff .dsh-geo/history/<previous>.json .dsh-geo/latest.json
 ```
 
 ```text
-已修复 1 项：cite.freshness
-回归 0 项
-仍未通过 13 项
+Fixed 1: cite.freshness
+Regressed 0
+Still failing 13
 ```
 
-**回归 0 才是真的改对了。** 有时候修好一条会碰坏另一条（比如加了 `<time>` 但打乱了标题层级），diff 会直接指出来。
+**A regression count of 0 is the only proof the fix is correct.** Fixing one item sometimes breaks another (adding `<time>` but disturbing the heading hierarchy, for example), and the diff names it.
 
-## 6. 把这件事挂进门禁
+## 6. Wire it into the gate
 
-一次性配好，之后每次 PR 自动跑：
+Configure it once and it runs on every PR:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.14.0
+- uses: cobola/dsh-geo@v0.17.0
   with:
     url: https://example.com
     baseline: geo-baseline.json
@@ -94,21 +94,21 @@ dsh-geo diff .dsh-geo/history/<上次>.json .dsh-geo/latest.json
     now: 2026-11-30T00:00:00Z
 ```
 
-基线文件由 `dsh-geo ci --write-baseline geo-baseline.json` 生成一次，提交进仓库。之后任何让分数下降或规则回归的 PR 都会失败。
+The baseline file is generated once with `dsh-geo ci --write-baseline geo-baseline.json` and committed to the repository. After that, any PR that drops the score or regresses a rule fails.
 
-## 常见误判
+## Common misreadings
 
-| 现象 | 原因 |
+| Symptom | Cause |
 |---|---|
-| 分数变了但没改代码 | `--now` 不一致，或站点内容自己在变（输出里的 `规则版本` 没变才说明是站点在变） |
-| 分数没变但清单换了顺序 | 排序版本 `sort@N` 变了：工具升级只影响顺序，不影响分数 |
-| 修好了但 diff 说回归 | 改动影响了另一条规则，看 diff 里的 `regressed` 列表 |
-| 本地跑和 CI 跑不一致 | 抓取页数、robots 策略或超时配置不同 |
-| 平台分变了但 Core 没变 | 平台 profile 独立计分，不影响 Core 总分 |
+| Score changed but no code changed | `--now` differs between runs, or the site content is itself changing (an unchanged rubric version in the output is what tells you the site is moving) |
+| Score unchanged but the plan changed order | Ordering version `sort@N` changed: a tool upgrade affects order only, never the score |
+| Fix applied but the diff reports a regression | The change affected another rule; read the `regressed` list in the diff |
+| Local and CI runs disagree | Different page budget, robots policy, or timeout settings |
+| Platform scores moved but Core did not | Platform profiles score independently and never affect the Core total |
 
-## 边界
+## Limits
 
-- 工具**不修改站点**。改代码是你的工作，它只负责判断和验证；
-- 分数衡量结构 readiness，**不是排名或 AI 引用结果**；
-- 修复清单按「改完能涨多少分」排序，涨幅由规则权重与该维度权重算出，可对着分数核对；
-- 「改动成本」与根因是工程判断，不参与评分，只在涨幅相同时决定顺序。
+- The tool **does not modify the site**. Changing the code is your job; the tool only judges and verifies;
+- the score measures structural readiness, **not rankings or AI citation results**;
+- the repair list is ordered by how many points each fix recovers, computed from the rule weight and the dimension weight, and you can check the gains against the score;
+- effort and root cause are engineering judgement, play no part in scoring, and only break ties when two items recover the same number of points.

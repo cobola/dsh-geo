@@ -1,12 +1,12 @@
-# 用 MCP 客户端调用 dsh-geo
+# Calling dsh-geo from an MCP client
 
-`dsh-geo` 自带一个 stdio MCP server，Cursor、Claude Code 等支持 MCP 的客户端可以直接调用它的工具。
+`dsh-geo` ships a stdio MCP server, so MCP-capable clients such as Cursor and Claude Code can call its tools directly.
 
-## 为什么不用官方 SDK
+## Why not use the official SDK
 
-MCP 的 stdio 传输就是 stdin/stdout 上的换行分隔 JSON-RPC 2.0。官方 `@modelcontextprotocol/sdk` 约 6 MB，还带 express、hono、ajv 等依赖。这个项目的原则是最小依赖、每一行可审计，所以 server 是手写的（[lib/mcp.js](../lib/mcp.js)），零新增依赖。
+The MCP stdio transport is newline-delimited JSON-RPC 2.0 over stdin/stdout. The official `@modelcontextprotocol/sdk` is about 6 MB and also pulls in dependencies such as express, hono and ajv. This project keeps dependencies minimal and every line auditable, so the server is hand-written ([lib/mcp.js](../lib/mcp.js)), with zero new dependencies.
 
-## 注册
+## Registration
 
 ```json
 {
@@ -19,49 +19,51 @@ MCP 的 stdio 传输就是 stdin/stdout 上的换行分隔 JSON-RPC 2.0。官方
 }
 ```
 
-或全局安装后用二进制：
+Or install globally and use the binary:
 
 ```sh
 npm install -g @cobola/dsh-geo
 dsh-geo-mcp
 ```
 
-报告写入**启动目录**下的 `.dsh-geo/`，所以请在你要体检的工作区里启动客户端。
+Reports are written to `.dsh-geo/` under the **startup directory**, so start the client inside the workspace you want to audit.
 
-## 提供的工具
+## Tools provided
 
-| 工具 | 作用 |
+| Tool | Purpose |
 |---|---|
-| `geo_scan` | 审计一个站点，返回分数、五维、平台参考分与优先修复 |
-| `geo_fix_plan` | 把最近一次审计变成有序修复清单，写入 `.dsh-geo/` |
-| `geo_history` | 列出本工作区最近的审计记录 |
+| `geo_scan` | Audit a site and return the score, the five dimensions, platform reference scores and fix-first items |
+| `geo_fix_plan` | Turn the most recent audit into an ordered repair list and write it to `.dsh-geo/` |
+| `geo_generate_llms` | Extract an `llms.txt` from pages that were actually crawled |
+| `geo_generate_faq` | Extract FAQ JSON-LD from real question headings and their answers |
+| `geo_history` | List the most recent audit records in this workspace |
 
-`geo_scan` 默认落盘（`save: false` 可关），因为客户端下一步通常就是 `geo_fix_plan`，它需要读持久化的报告。
+`geo_scan` saves to disk by default (`save: false` turns this off), because the client's next step is usually `geo_fix_plan`, which needs to read the persisted report.
 
-## 协议行为
+## Protocol behaviour
 
-- init、`tools/list`、`tools/call`、`ping` 全部实现；
-- 通知（无 `id`）永不回应；
-- 未知方法返回 `-32601`，参数错误返回 `-32602`；
-- **工具执行失败是一个 `isError: true` 的结果，不是协议错误**——模型需要读到失败原因再决定下一步；
-- stdout 只走协议消息，日志全部走 stderr。
+- init, `tools/list`, `tools/call` and `ping` are all implemented;
+- notifications (no `id`) are never answered;
+- an unknown method returns `-32601`, bad parameters return `-32602`;
+- **a tool execution failure is a result with `isError: true`, not a protocol error** — the model needs to read the failure reason before deciding what to do next;
+- stdout carries protocol messages only; all logs go to stderr.
 
-## 安全边界
+## Security boundaries
 
-MCP server 沿用引擎的默认策略：
+The MCP server follows the engine's default policy:
 
-- 只允许公网 http(s)；
-- 拒绝回环、私网、CGNAT、NAT64/6to4/Teredo 与云元数据地址；
-- 默认遵守 robots.txt；
-- 限额 6 页 / 1.5 MB / 10 秒 / 同主机 250 ms。
+- public http(s) only;
+- loopback, private networks, CGNAT, NAT64/6to4/Teredo and cloud metadata addresses are refused;
+- robots.txt is honoured by default;
+- limits: 6 pages / 1.5 MB / 10 seconds / 250 ms per host.
 
-`allowPrivate` 与 `insecureTls` 只存在于测试上下文，stdio server 不会开启它们——外部 MCP 客户端无法借此访问你的内网。
+`allowPrivate` and `insecureTls` are available in tests only; the stdio server never enables them — an external MCP client cannot use them to reach your internal network.
 
-## 它不做什么
+## What it does not do
 
-- 不测排名、流量或 AI 引用；
-- 不修改被审计的站点；
-- 不执行 JavaScript；
-- 不保证任何平台会引用你的页面。
+- It does not measure rankings, traffic or AI citations;
+- It does not modify the site being audited;
+- It does not execute JavaScript;
+- It does not guarantee that any platform will cite your pages.
 
-平台分（Bing、百度、OpenAI、Perplexity）单独展示，且每个 profile 都写明该平台哪些规则没有公开。
+Platform scores (Bing, Baidu, OpenAI, Perplexity) are shown separately, and each profile states in its limitation what that platform has not published.

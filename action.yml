@@ -89,17 +89,20 @@ runs:
         GEO_NOW: ${{ inputs.now }}
         GEO_SUMMARY_FILE: ${{ inputs.summary-file }}
         GEO_JSON_FILE: ${{ inputs.json-file }}
+        GEO_REPORT_DIR: ${{ inputs.report-dir }}
         GEO_BASELINE_OUT: ${{ inputs.write-baseline }}
         GEO_VERSION: ${{ inputs.version }}
       run: |
         set -euo pipefail
         mkdir -p "$(dirname "$GEO_JSON_FILE")"
+        [ -n "${GEO_REPORT_DIR:-}" ] && mkdir -p "$GEO_REPORT_DIR"
         ARGS=(ci "$GEO_URL")
         [ -n "${GEO_BASELINE:-}" ] && ARGS+=(--baseline "$GEO_BASELINE")
         [ -n "${GEO_FAIL_UNDER:-}" ] && ARGS+=(--fail-under "$GEO_FAIL_UNDER")
         [ "${GEO_FAIL_ON_REGRESSION:-false}" = "true" ] && ARGS+=(--fail-on-regression)
         [ -n "${GEO_MAX_REGRESSION:-}" ] && ARGS+=(--max-regression "$GEO_MAX_REGRESSION")
         [ -n "${GEO_MAX_PAGES:-}" ] && ARGS+=(--max-pages "$GEO_MAX_PAGES")
+        [ -n "${GEO_REPORT_DIR:-}" ] && ARGS+=(--report-file "$GEO_REPORT_DIR/report.md")
         [ -n "${GEO_NOW:-}" ] && ARGS+=(--now "$GEO_NOW")
         [ -n "${GEO_BASELINE_OUT:-}" ] && ARGS+=(--write-baseline "$GEO_BASELINE_OUT")
         ARGS+=(--summary-file "$GEO_SUMMARY_FILE" --json-file "$GEO_JSON_FILE")

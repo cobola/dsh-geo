@@ -222,9 +222,9 @@ test('geo tool card renders loading, error and result phases without crashing', 
         total: 71.9,
         grade: 'B',
         pages: 6,
-        dimensions: [{ title: '可发现性', score: 94.2, weight: 25 }],
+        dimensions: [{ title: 'Discoverability', score: 94.2, weight: 25 }],
         platforms: [{ title: 'Bing / Copilot', total: 100 }],
-        actions: [{ ruleId: 'cite.freshness', dimensionTitle: '可引用性', title: '内容时效可判定', evidence: '未声明日期', fix: '加 dateModified' }],
+        actions: [{ ruleId: 'cite.freshness', dimensionTitle: 'Citability', title: 'Content freshness can be determined', evidence: 'no date declared', fix: '加 dateModified' }],
         comparison: { before: 69.9, after: 71.9, totalDelta: 2 },
         paths: { report: '.dsh-geo/report.md' },
       },
@@ -233,9 +233,9 @@ test('geo tool card renders loading, error and result phases without crashing', 
   const text = JSON.stringify(result);
   assert.ok(text.includes('71.9'), 'score is rendered');
   assert.ok(text.includes('journal123.com'), 'audited url is rendered');
-  assert.ok(text.includes('可发现性'), 'dimension row is rendered');
+  assert.ok(text.includes('Discoverability'), 'dimension row is rendered');
   assert.ok(text.includes('Bing / Copilot'), 'platform row is rendered');
-  assert.ok(text.includes('内容时效可判定'), 'top fix is rendered');
+  assert.ok(text.includes('Content freshness can be determined'), 'top fix is rendered');
   assert.ok(text.includes('.dsh-geo/report.md'), 'report path is rendered');
 
   const planCard = state.toolviews.find((entry) => entry.options.key === 'geo_fix_plan');

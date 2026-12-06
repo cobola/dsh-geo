@@ -1,87 +1,87 @@
-# 平台 profile 规划
+# Platform profile planning
 
-## 设计原则
+## Design principles
 
-`dsh-geo` 不把所有平台混成一个“AI 标准分”。报告分为：
+`dsh-geo` does not blend every platform into a single "AI standard score". The report is split into:
 
-1. **Core**：跨平台基础抓取、索引、页面结构、重复 URL、正文和实体；
-2. **Google**：Google Search / AI features 的官方可验证事项；
-3. **Bing**：Bing / Copilot / grounding 的官方事项；
-4. **Baidu**：百度搜索资源平台和 Baiduspider 的官方事项；
-5. **Crawler controls**：OpenAI、Perplexity 等公开 crawler/robots 控制。
+1. **Core**: cross-platform crawling, indexing, page structure, duplicate URLs, body content and entities;
+2. **Google**: officially verifiable items for Google Search / AI features;
+3. **Bing**: official items for Bing / Copilot / grounding;
+4. **Baidu**: official items from the Baidu Search Resource Platform and Baiduspider;
+5. **Crawler controls**: publicly documented crawler/robots controls for OpenAI, Perplexity and others.
 
-profile 是证据和检查边界，**不改变 Core 总分**。平台分数在报告、CLI 和看板中单独显示，并明确标注“不等于该平台的排名或引用结果”。
+A profile is a boundary for evidence and checks; it **does not change the Core total score**. Platform scores are displayed separately in the report, the CLI and the conversation card, and are explicitly labelled "not equal to that platform's ranking or citation result".
 
-## 证据等级
+## Evidence grades
 
-- `official`：平台官方文档明确说明，可用于强规则；
-- `advisory`：官方建议，但不是硬门槛；适合 warn；
-- `experimental`：没有平台公开标准，只能作为实验观察，不进入核心分数。
+- `official`: explicitly stated in the platform's official documentation; may be used for hard rules;
+- `advisory`: official recommendation, but not a hard threshold; suitable for warn;
+- `experimental`: no public platform standard; usable only as an experimental observation; does not count toward the Core total.
 
-禁止从“社区 GEO 经验”推导未公开的引用排序公式。
+Do not derive an undisclosed citation ranking formula from community GEO experience.
 
-## 当前状态
+## Current status
 
-| Profile | 状态 | 已有官方来源 | 当前范围 |
+| Profile | Status | Existing official sources | Current scope |
 |---|---|---|---|
-| Core | implemented | — | 通用抓取、索引、结构、实体 |
-| Google | implemented | [Google AI Search guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | Googlebot、Search 技术要求、Google 不需要的 GEO hacks 边界 |
-| Bing | implemented (v0.3.0) | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a)、[robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240)、[Sitemaps in AI search](https://blogs.bing.com/webmaster/July-2025/Keep-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search) | Bingbot / BingPreview 可达性、页面级 bingbot 指令、sitemap、站长验证标识、data-nosnippet |
-| Baidu | implemented (v0.5.0) | [百度搜索引擎优化指南 2.0](https://ziyuan.baidu.com/college/articleinfo?id=193)、[移动搜索建站白皮书](https://ziyuan.baidu.com/college/articleinfo?id=2315)、[资源平台提交说明](https://ziyuan.baidu.com/college/videoinfo?id=3159) | Baiduspider、robots 编码、sitemap 与根目录、抓取稳定性、正文直出、TDK、移动端视口 |
-| OpenAI | implemented (v0.7.0) | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) | OAI-SearchBot 与 GPTBot 分离控制、训练策略误伤搜索告警 |
-| Perplexity | implemented (v0.7.0) | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers)、[robots 遵循说明](https://www.perplexity.ai/help-center/en/articles/10354969-how-does-perplexity-follow-robots-txt) | PerplexityBot（索引）与 Perplexity-User（实时抓取）分开检查 |
+| Core | implemented | — | General crawling, indexing, structure, entities |
+| Google | implemented | [Google AI Search guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | Googlebot, Search technical requirements, and the GEO techniques Google says you do not need |
+| Bing | implemented (v0.3.0) | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a), [robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240), [Sitemaps in AI search](https://blogs.bing.com/webmaster/July-2025/Keep-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search) | Bingbot / BingPreview reachability, page-level bingbot directives, sitemap, webmaster verification token, data-nosnippet |
+| Baidu | implemented (v0.5.0) | [Baidu Search Engine Optimisation Guide 2.0](https://ziyuan.baidu.com/college/articleinfo?id=193), [Mobile Search Site Building White Paper](https://ziyuan.baidu.com/college/articleinfo?id=2315), [Resource Platform submission notes](https://ziyuan.baidu.com/college/videoinfo?id=3159) | Baiduspider, robots encoding, sitemap and site root, crawl stability, server-rendered body content, TDK, mobile viewport |
+| OpenAI | implemented (v0.7.0) | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) | Separate control of OAI-SearchBot and GPTBot, warning when a training policy damages search crawling |
+| Perplexity | implemented (v0.7.0) | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers), [how Perplexity follows robots](https://www.perplexity.ai/help-center/en/articles/10354969-how-does-perplexity-follow-robots-txt) | PerplexityBot (index) and Perplexity-User (real-time fetch) checked separately |
 
-## Bing profile 规则（已实现）
+## Bing profile rules (implemented)
 
-| 规则 | 权重 | 检查内容 |
+| Rule | Weight | What it checks |
 |---|---|---|
-| `bing.bingbot-access` | 4 | Bingbot 是否被 robots.txt 允许；BingPreview 是否被禁 |
-| `bing.bingbot-directives` | 2 | 页面级 `meta name="bingbot"` 与 `X-Robots-Tag` 是否误用 noindex/nosnippet |
-| `bing.sitemap` | 2 | 是否有 Bing 可用的 XML sitemap |
-| `bing.webmaster-verification` | 1 | 是否存在 `msvalidate.01` 站长验证标识（可选） |
-| `bing.snippet-controls` | 1 | 是否使用 Bing 支持的 `data-nosnippet` 做局部摘要控制（可选） |
+| `bing.bingbot-access` | 4 | Whether Bingbot is allowed by robots.txt; whether BingPreview is blocked |
+| `bing.bingbot-directives` | 2 | Whether page-level `meta name="bingbot"` and `X-Robots-Tag` misuse noindex/nosnippet |
+| `bing.sitemap` | 2 | Whether there is an XML sitemap that Bing can use |
+| `bing.webmaster-verification` | 1 | Whether the `msvalidate.01` webmaster verification token is present (optional) |
+| `bing.snippet-controls` | 1 | Whether `data-nosnippet`, which Bing supports, is used for spot snippet control (optional) |
 
-源码：[lib/platforms/bing.js](../lib/platforms/bing.js)。
+Source code: [lib/platforms/bing.js](../lib/platforms/bing.js).
 
-## Baidu profile 规则（已实现）
+## Baidu profile rules (implemented)
 
-百度未公开文心一言 / 百度 AI 搜索选择引用来源的标准，因此 profile 只覆盖其公开的搜索抓取要求，并在 `limitation` 字段中写明这一点，报告与卡片都会显示。
+Baidu has not published the criteria by which ERNIE Bot / Baidu AI Search selects citation sources, so this profile covers only its public search crawling requirements and states that fact in the `limitation` field, which both the report and the card display.
 
-| 规则 | 权重 | 检查内容 |
+| Rule | Weight | What it checks |
 |---|---|---|
-| `baidu.baiduspider-access` | 4 | Baiduspider 是否被 robots.txt 允许；Baiduspider-render 是否被禁 |
-| `baidu.robots-ascii` | 1 | robots.txt 规则值是否含中文（注释不计） |
-| `baidu.sitemap` | 2 | 是否有可提交的 XML sitemap |
-| `baidu.sitemap-at-root` | 1 | sitemap 是否位于站点根目录 |
-| `baidu.server-stability` | 2 | 抓取是否稳定返回 4xx 以下状态 |
-| `baidu.server-rendered-content` | 2 | 正文是否直接输出，不依赖脚本 |
-| `baidu.title-description` | 1 | TDK 中的标题与描述是否完整 |
-| `baidu.mobile-friendly` | 1 | 是否声明 meta viewport |
+| `baidu.baiduspider-access` | 4 | Whether Baiduspider is allowed by robots.txt; whether Baiduspider-render is blocked |
+| `baidu.robots-ascii` | 1 | Whether robots.txt rule values contain Chinese (comments excluded) |
+| `baidu.sitemap` | 2 | Whether there is an XML sitemap that can be submitted |
+| `baidu.sitemap-at-root` | 1 | Whether the sitemap is located in the site root |
+| `baidu.server-stability` | 2 | Whether crawling consistently returns a status below 4xx |
+| `baidu.server-rendered-content` | 2 | Whether body content is output directly rather than depending on scripts |
+| `baidu.title-description` | 1 | Whether the title and description in the TDK are complete |
+| `baidu.mobile-friendly` | 1 | Whether a meta viewport is declared |
 
-源码：[lib/platforms/baidu.js](../lib/platforms/baidu.js)。
+Source code: [lib/platforms/baidu.js](../lib/platforms/baidu.js).
 
-## OpenAI profile 规则（已实现）
+## OpenAI profile rules (implemented)
 
-| 规则 | 权重 | 检查内容 |
+| Rule | Weight | What it checks |
 |---|---|---|
-| `openai.searchbot-access` | 4 | `OAI-SearchBot` 是否可抓取，以及是否被显式点名 |
-| `openai.searchbot-vs-training` | 2 | `OAI-SearchBot` 与 `GPTBot` 是否分开声明 |
-| `openai.no-accidental-block` | 3 | 是否因封训练爬虫误伤搜索抓取 |
-| `openai.content-reachable` | 2 | 原始 HTML 是否有可读正文 |
+| `openai.searchbot-access` | 4 | Whether `OAI-SearchBot` can crawl, and whether it is named explicitly |
+| `openai.searchbot-vs-training` | 2 | Whether `OAI-SearchBot` and `GPTBot` are declared separately |
+| `openai.no-accidental-block` | 3 | Whether blocking training crawlers incidentally blocks search crawling |
+| `openai.content-reachable` | 2 | Whether the raw HTML contains readable body content |
 
-## Perplexity profile 规则（已实现）
+## Perplexity profile rules (implemented)
 
-| 规则 | 权重 | 检查内容 |
+| Rule | Weight | What it checks |
 |---|---|---|
-| `perplexity.bot-access` | 4 | `PerplexityBot`（索引）是否可抓取 |
-| `perplexity.user-crawler` | 2 | `Perplexity-User`（实时抓取）是否被误封 |
-| `perplexity.index-vs-fetch` | 2 | 索引与实时抓取的策略是否一致 |
-| `perplexity.content-reachable` | 2 | 原始 HTML 是否有可读正文 |
+| `perplexity.bot-access` | 4 | Whether `PerplexityBot` (index) can crawl |
+| `perplexity.user-crawler` | 2 | Whether `Perplexity-User` (real-time fetch) is blocked by mistake |
+| `perplexity.index-vs-fetch` | 2 | Whether the index and real-time fetch policies are consistent |
+| `perplexity.content-reachable` | 2 | Whether the raw HTML contains readable body content |
 
-源码：[lib/platforms/openai.js](../lib/platforms/openai.js)、[lib/platforms/perplexity.js](../lib/platforms/perplexity.js)。
+Source code: [lib/platforms/openai.js](../lib/platforms/openai.js), [lib/platforms/perplexity.js](../lib/platforms/perplexity.js).
 
-## 下一步
+## Next steps
 
-1. 把各平台覆盖范围显示到结果卡（当前只能看到分数）；
-2. 后续接 Search Console / Bing Webmaster / 百度平台数据时，放入独立“效果数据”模块，不混入 HTML 结构评分；
-3. MCP server 作为生态扩展，视需求推进。
+1. Show each platform's coverage on the result card (only the score is visible today);
+2. When Search Console / Bing Webmaster / Baidu platform data is wired in later, put it in a separate "performance data" module and do not mix it into the HTML structure scoring;
+3. The MCP server is an ecosystem extension; we will extend it as demand appears.

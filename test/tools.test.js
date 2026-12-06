@@ -94,7 +94,7 @@ test('geo_scan audits, persists inside .dsh-geo and returns a bounded summary', 
     assert.equal(latest.score.total, 74.2);
     assert.equal(latest.scan.stats.pages, 5);
     const report = await fs.readFile(path.join(cwd, '.dsh-geo/report.md'), 'utf8');
-    assert.match(report, /GEO 体检报告/);
+    assert.match(report, /# GEO audit report/);
 
     const render = tools.get('geo_scan').output.render({}, result);
     assert.equal(render[0].type, 'text');
@@ -191,8 +191,8 @@ test('geo_fix_plan requires a saved audit and writes markdown plus JSON', async 
     assert.ok(result.actionCount > 0);
     assert.equal(result.planPath, '.dsh-geo/fix-plan.md');
     const markdown = await fs.readFile(path.join(cwd, '.dsh-geo/fix-plan.md'), 'utf8');
-    assert.match(markdown, /# GEO 修复清单/);
-    assert.match(markdown, /## 修复顺序/);
+    assert.match(markdown, /# GEO repair list/);
+    assert.match(markdown, /## Repair order/);
     const json = JSON.parse(await fs.readFile(path.join(cwd, '.dsh-geo/fix-plan.json'), 'utf8'));
     assert.equal(json.actionCount, result.actionCount);
 
@@ -233,14 +233,14 @@ test('tool output carries a bounded presentation payload for the chat card', asy
     url: 'https://journal123.com/',
     total: 71.9,
     grade: 'B',
-    gradeLabel: '可用',
+    gradeLabel: 'Usable',
     pages: 6,
     counts: { pass: 27, warn: 8, fail: 7, skip: 3 },
     blockedByRobots: false,
-    dimensions: [{ title: '可发现性', score: 94.2, weight: 25 }],
+    dimensions: [{ title: 'Discoverability', score: 94.2, weight: 25 }],
     platforms: [{ title: 'Bing / Copilot', total: 100 }],
     topActions: Array.from({ length: 6 }, (_, index) => ({
-      ruleId: `r${index}`, dimensionTitle: '可引用性', title: `t${index}`, evidence: 'e', fix: 'f',
+      ruleId: `r${index}`, dimensionTitle: 'Citability', title: `t${index}`, evidence: 'e', fix: 'f',
     })),
     comparison: { before: 69.9, after: 71.9, totalDelta: 2 },
     paths: { report: '.dsh-geo/report.md', latest: '.dsh-geo/latest.json' },
@@ -313,8 +313,11 @@ test('an explicit url still wins over the workspace site', async () => {
 test('tool descriptions match both languages and tell the model to follow the user', () => {
   const tools = register();
   const scan = tools.get('geo_scan');
-  assert.match(scan.description, /我这个站的 GEO 得分怎么样/, 'Chinese trigger example');
-  assert.match(scan.description, /how does my site score/, 'English trigger example');
+  // The catalogue line has to say which languages the tool answers.
+  assert.match(scan.description, /Matches requests in any language/, 'any-language trigger note');
+  // Trigger examples are English phrases now, and must still be present.
+  assert.match(scan.description, /what is my site.s GEO score/, 'first English trigger example');
+  assert.match(scan.description, /how does my site score/, 'later English trigger example');
   assert.match(scan.description, /Reply in the same language/, 'reply language follows the user');
   // The stale counts and old settings name must not come back.
   assert.doesNotMatch(scan.description, /45 auditable|45 checks/);
@@ -347,8 +350,8 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
     const report = score.scoreScan(artifact, { now: new Date(NOW) });
     const finding = report.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
     assert.equal(finding.status, 'pass', 'training-only block keeps search visibility');
-    assert.match(finding.evidence, /训练爬虫/);
-    assert.match(finding.evidence, /搜索爬虫/);
+    assert.match(finding.evidence, /training crawlers/);
+    assert.match(finding.evidence, /search crawlers/);
 
     // Blocking every search crawler is the case that removes AI visibility.
     // Blocking only some yields `warn`, which the first half already covers.
@@ -375,10 +378,10 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
       const report2 = score.scoreScan(artifact2, { now: new Date(NOW) });
       const finding2 = report2.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
       assert.equal(finding2.status, 'fail');
-      assert.match(finding2.evidence, /所有 AI 搜索爬虫均被阻止/);
+      assert.match(finding2.evidence, /All AI search crawlers are blocked/);
       // Fetchers are reported, not scored: Perplexity-User ignores robots.txt,
       // so blocking it says nothing about search visibility.
-      assert.match(finding2.evidence, /用户触发型 fetcher/);
+      assert.match(finding2.evidence, /user-triggered fetchers/);
     } finally {
       await blocked.close();
     }
@@ -416,7 +419,7 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
         const report4 = score.scoreScan(artifact4, { now: new Date(NOW) });
         const finding4 = report4.findings.find((entry) => entry.id === 'disc.ai-crawler-policy');
         assert.equal(finding4.status, 'warn');
-        assert.match(finding4.evidence, /搜索爬虫被部分阻止/);
+        assert.match(finding4.evidence, /Search crawlers partially blocked/);
         assert.match(finding4.evidence, /claude-searchbot/);
         assert.match(finding4.evidence, /applebot/);
       } finally {
@@ -424,10 +427,10 @@ test('AI crawler policy is judged by purpose, not by a single "blocks AI" label'
       }
 
       assert.equal(finding3.status, 'pass');
-      assert.match(finding3.evidence, /用户触发型 fetcher/);
+      assert.match(finding3.evidence, /user-triggered fetchers/);
       // Vendor behavior differs per agent and the evidence must say which is which.
-      assert.match(finding3.evidence, /claude-user（遵循 robots\.txt/);
-      assert.match(finding3.evidence, /perplexity-user（官方称通常忽略 robots\.txt/);
+      assert.match(finding3.evidence, /claude-user \(Follows robots\.txt/);
+      assert.match(finding3.evidence, /perplexity-user \(The vendor says it usually ignores robots\.txt/);
     } finally {
       await fetchers.close();
     }

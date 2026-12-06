@@ -276,12 +276,12 @@ test('a labelled privacy link that goes nowhere is reported as a dead link', () 
 
   const dead = evaluateRules({ scan, primary: page('#', 'Privacy Policy'), pages: [page('#', 'Privacy Policy')], factsPages: [page('#', 'Privacy Policy')], now: new Date(), nowMs: Date.now() });
   assert.equal(dead.find((f) => f.id === 'trust.privacy').status, 'fail');
-  assert.match(dead.find((f) => f.id === 'trust.privacy').evidence, /死链接/);
+  assert.match(dead.find((f) => f.id === 'trust.privacy').evidence, /dead link/);
 
   const real = evaluateRules({ scan, primary: page('/privacy', 'Privacy Policy'), pages: [page('/privacy', 'Privacy Policy')], factsPages: [page('/privacy', 'Privacy Policy')], now: new Date(), nowMs: Date.now() });
   assert.equal(real.find((f) => f.id === 'trust.privacy').status, 'pass');
 
   const missing = evaluateRules({ scan, primary: page('/about', 'About'), pages: [page('/about', 'About')], factsPages: [page('/about', 'About')], now: new Date(), nowMs: Date.now() });
   assert.equal(missing.find((f) => f.id === 'trust.privacy').status, 'fail');
-  assert.match(missing.find((f) => f.id === 'trust.privacy').evidence, /没有隐私政策链接/);
+  assert.match(missing.find((f) => f.id === 'trust.privacy').evidence, /No privacy policy link/);
 });

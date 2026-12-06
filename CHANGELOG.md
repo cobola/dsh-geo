@@ -1,149 +1,218 @@
 # Changelog
 
-## 0.17.0 — M4 + M5「AI 真的能进来」
+## 0.17.0 — M4 + M5「AI can actually get in」
 
 ### Added
 
-- `disc.ai-preview-controls`（可发现性，权重 2，根因 `ai-preview`）：检查站点是否用
-  `nosnippet`、`max-snippet:0`、`data-nosnippet` 把自己挡在 AI 摘要之外。
-  Google 官方说明生成式 AI 功能的门槛是「已索引 + 允许出 snippet」（
-  [AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)），
-  而展示控制项会直接限制 AI 摘要的输入。
-  - `nosnippet` / `max-snippet:0`（meta robots 或 `X-Robots-Tag`）→ fail；
-  - 正文出现 `data-nosnippet` → warn（局部保护敏感段落是合理的）；
-  - 页面 `noindex` → skip，交给 `disc.indexable` 先处理索引问题。
-- `bad-preview` fixture：在 `good-static` 上只加两处改动（robots meta 与一处 data-nosnippet），
-  用来证明该规则独立生效、其余规则不受影响。
-- `docs/OFFICIAL-GUIDANCE.md` 记录规则与官方文档的对应关系。
+- `disc.ai-preview-controls` (Discoverability, weight 2, root cause
+  `ai-preview`): checks whether the site blocks itself out of AI snippets with
+  `nosnippet`, `max-snippet:0` or `data-nosnippet`. Google's official
+  documentation states that the entry requirement for generative AI features
+  is "indexed + allowed to show a snippet"
+  ([AI features and your website](https://developers.google.com/search/docs/appearance/ai-features)),
+  and display controls directly limit the input to AI snippets.
+  - `nosnippet` / `max-snippet:0` (meta robots or `X-Robots-Tag`) → fail;
+  - `data-nosnippet` in the body content → warn (protecting a sensitive
+    passage locally is reasonable);
+  - page `noindex` → skip, left to `disc.indexable` to settle the indexing
+    problem first.
+- `bad-preview` fixture: two changes only on top of `good-static` (robots meta
+  and one data-nosnippet), used to prove the rule takes effect independently
+  and no other rule is affected.
+- `docs/OFFICIAL-GUIDANCE.md` records how each rule maps to the official
+  documentation.
 
 ### Added
 
-- `disc.ai-crawler-reachability`（可发现性，权重 2）：robots.txt 允许不等于拿得到。扫描会用
-  `OAI-SearchBot`、`Claude-SearchBot`、`PerplexityBot`、`Applebot` 的 UA 各请求一次入口页
-  （不跟随重定向），识别 403/429/503 与 `cf-mitigated`/人机验证页。审计机 IP 不等于真实爬虫 IP，
-  因此硬拦截判 fail、挑战页判 warn，证据都带这句限定。
-- `disc.soft-404`（可发现性，权重 2）：请求一个固定不存在的路径，区分真 404/410、200 的
-  「未找到」页（soft 404，判 fail）、SPA 回退（warn）与重定向合并（warn）。
-- `disc.host-consistency`（可发现性，权重 2）：canonical 与 sitemap 里出现预览/临时域名
-  （`*.vercel.app`、`*.pages.dev`、localhost 等）判 fail，与入口域名不同判 warn。本地/回环审计跳过。
-- `trust.entity-id-resolves`（实体与信任，权重 2）：`{"@id": "…"}` 引用必须解析到站点图谱里的
-  节点；指向不存在节点的 `publisher`/`founder` 引用判 fail。
-- 扫描产物新增 `probes`（每个 UA 的状态、是否挑战、是否被 robots 跳过）与 `soft404`
-  （状态与类型）；llms.txt 事实补充大小、H1 数量、Content-Type。
-- `manifest.llms-structure` 加深：>15 KB、多个 H1、错误的 Content-Type 都会给出具体警告。
+- `disc.ai-crawler-reachability` (Discoverability, weight 2): allowed in
+  robots.txt is not the same as reachable. The scan requests the entry page
+  once with each of the `OAI-SearchBot`, `Claude-SearchBot`, `PerplexityBot`
+  and `Applebot` user agents (without following redirects) and recognises
+  403/429/503 and `cf-mitigated`/bot challenge pages. The auditing machine's
+  IP is not a real crawler IP, so a hard block is a fail and a challenge page
+  is a warn, and the evidence carries that qualification.
+- `disc.soft-404` (Discoverability, weight 2): requests one fixed non-existent
+  path and distinguishes a real 404/410, a 200 "not found" page (soft 404, a
+  fail), an SPA fallback (warn) and a redirect merge (warn).
+- `disc.host-consistency` (Discoverability, weight 2): a preview/temporary
+  domain (`*.vercel.app`, `*.pages.dev`, localhost and so on) appearing in
+  canonical or the sitemap is a fail; a host different from the entry domain
+  is a warn. Local/loopback audits are skipped.
+- `trust.entity-id-resolves` (Entity and trust, weight 2): a `{"@id": "…"}`
+  reference must resolve to a node in the site graph; a `publisher`/`founder`
+  reference pointing at a node that does not exist is a fail.
+- The scan artifact gains `probes` (each user agent's status, whether it was
+  challenged, whether robots skipped it) and `soft404` (status and type); the
+  llms.txt facts gain the size, H1 count and Content-Type.
+- `manifest.llms-structure` deepened: >15 KB, multiple H1s and a wrong
+  Content-Type each give a specific warning.
 
 ### Fixed
 
-- 按官方文档复核爬虫表（13 → 14 个）：
-  - 补 `Applebot`（Apple 搜索，Spotlight/Siri/Safari）；`Applebot-Extended` 仍是训练 token；
-  - `Claude-User` 的说明纠正为「遵循 robots.txt，Disallow 是官方退出方式」——此前和
-    `Perplexity-User` 共用「通常不遵循」的说法，是错的；
-  - `ChatGPT-User` 的措辞改为官方的「robots.txt 规则**可能**不适用」，不再说成「忽略」；
-  - `CCBot`、`ByteSpider`、旧 token `anthropic-ai` 归为 `unspecified`：运营方未公开用途或已不再
-    文档化，工具只报告、不宣称它们是训练爬虫；
-  - 「约 24 小时生效」限定为 OpenAI / Perplexity / Google（Anthropic、Apple 未公布时间）。
-- 修复 `*` 组回退：站点没点名某个爬虫时，此前一律当作「可达」，即使 `*` 组是 `Disallow: /`。
-  现在按 `isAllowed` 计算**有效访问**，`*` 封全站时未点名的搜索爬虫会被正确判为被阻止。
-- 修复 robots `none` 指令：`none` 是 `noindex, nofollow` 的官方简写，此前既没被判为不可索引，
-  也没让展示控制规则跳过。
-- Googlebot 规则补一条证据：Applebot 未单独声明时跟随 Googlebot 规则，封 Googlebot 会连带
-  影响 Apple 搜索。
+- Re-checked the crawler table against the official documentation (13 → 14):
+  - added `Applebot` (Apple search, Spotlight/Siri/Safari);
+    `Applebot-Extended` is still a training token;
+  - the `Claude-User` description is corrected to "follows robots.txt;
+    Disallow is the official way to opt out" — it previously shared the
+    "usually does not follow" wording with `Perplexity-User`, which was wrong;
+  - `ChatGPT-User` is reworded to the official "robots.txt rules **may** not
+    apply", instead of describing it as "ignores";
+  - `CCBot`, `ByteSpider` and the old `anthropic-ai` token are classified
+    `unspecified`: the operators have not published the purpose or no longer
+    document it, so the tool only reports them and does not claim they are
+    training crawlers;
+  - "takes effect in about 24 hours" is limited to OpenAI / Perplexity /
+    Google (Anthropic and Apple have published no timeframe).
+- Fixed the `*` group fallback: when a site did not name a crawler, it was
+  previously always treated as "reachable", even when the `*` group was
+  `Disallow: /`. Effective access is now computed with `isAllowed`, so when
+  `*` closes the whole site an unnamed search crawler is correctly judged
+  blocked.
+- Fixed the robots `none` instruction: `none` is the official shorthand for
+  `noindex, nofollow`, and previously it was neither judged non-indexable nor
+  allowed to make the display-control rule skip.
+- The Googlebot rule gains one piece of evidence: when Applebot is not
+  declared separately it follows the Googlebot rules, so blocking Googlebot
+  also affects Apple search.
 
 ### Changed
 
-- 规则总数 61 → 65，rubric 升到 `geo-rubric@7`；新增权重分布在可发现性与实体与信任维度，
-  fixture 基线分数随之更新（`bad-spa` 33.4 → 35.1、`bad-robots` 76.4 → 77.2、
-  `bad-entity` 95.6 → 94.7，后者同时新增一条悬空 @id 失败）。
+- Rule count 61 → 65, rubric raised to `geo-rubric@7`; the new weight sits in
+  the Discoverability and Entity and trust dimensions, and the fixture
+  baselines move with it (`bad-spa` 33.4 → 35.1, `bad-robots` 76.4 → 77.2,
+  `bad-entity` 95.6 → 94.7, the last of which also gains one dangling @id
+  failure).
 
 ### Notes
 
-- 判定仍在「声明层」：工具无法确认 Google 是否真的因此排除页面，只验证站点声明的控制项。
-- 边缘探测每次扫描固定多 5 个请求（4 个 UA + 1 个 soft-404 路径），受同一限速约束；
-  `dsh-geo scan --no-edge-probes` 可关闭这 5 个请求；
-  探测结果来自审计机 IP，真实爬虫 IP 是否被放行需查防火墙日志。
+- The verdict is still at the "declaration layer": the tool cannot confirm
+  that Google actually excludes the page because of it, and only verifies the
+  controls the site declares.
+- Edge probing adds a fixed 5 requests per scan (4 user agents + 1 soft-404
+  path) and is under the same rate limit; `dsh-geo scan --no-edge-probes`
+  turns those 5 requests off; probe results come from the auditing machine's
+  IP, and whether real crawler IPs are allowed through has to be checked in
+  the firewall logs.
 
-## 0.16.1 — 修复：按官方文档校正 AI 爬虫分类
+## 0.16.1 — Fix: AI crawler classification corrected against the official documentation
 
 ### Fixed
 
-- 按 OpenAI、Anthropic、Perplexity 的官方爬虫文档重校 `AI_CRAWLERS`（11 → 13 个）：
-  - 补 `Claude-SearchBot`（搜索索引）与 `Claude-User`（用户触发访问）——此前完全漏检；
-  - `ChatGPT-User`、`Perplexity-User` 从「搜索爬虫」改为「用户触发型 fetcher」：官方说明它们
-    不决定搜索收录，Perplexity-User 通常忽略 robots.txt。此前拦这两个会被算进「搜索爬虫被阻止」，
-    把一个合理策略误判成缺陷；
-  - 新增 `fetcher` 角色：拦截只作为说明，不参与搜索可见性判定。
-- `disc.ai-crawler-policy` 的修复建议改为按用途给出：保留 OAI-SearchBot / Claude-SearchBot /
-  PerplexityBot 可抓取；训练爬虫可单独拒绝；robots.txt 改动约 24 小时生效。
-- Bing / OpenAI / Perplexity 平台 profile 的 limitation 补上官方口径：Bing 的引用数据在
-  Webmaster Tools 的 AI Performance 报告（不访问后台）；ChatGPT-User 不决定收录；
-  Perplexity-User 基本忽略 robots.txt。
+- Re-checked `AI_CRAWLERS` against the official crawler documentation from
+  OpenAI, Anthropic and Perplexity (11 → 13):
+  - added `Claude-SearchBot` (search index) and `Claude-User` (user-triggered
+    fetch) — previously not detected at all;
+  - `ChatGPT-User` and `Perplexity-User` moved from "search crawler" to
+    "user-triggered fetcher": the official documentation says they do not
+    decide search inclusion, and Perplexity-User usually ignores robots.txt.
+    Blocking these two used to be counted as "search crawler blocked", which
+    misjudged a reasonable policy as a defect;
+  - new `fetcher` role: blocking one is informational only and takes no part
+    in search visibility verdicts.
+- The fix suggestion for `disc.ai-crawler-policy` now follows purpose: keep
+  OAI-SearchBot / Claude-SearchBot / PerplexityBot crawlable; training
+  crawlers can be refused separately; robots.txt changes take effect in about
+  24 hours.
+- The limitation text of the Bing / OpenAI / Perplexity platform profiles now
+  carries the official wording: Bing's citation data is in the AI Performance
+  report in Webmaster Tools (no backend access); ChatGPT-User does not decide
+  inclusion; Perplexity-User largely ignores robots.txt.
 
 ### Docs
 
-- 新增 [docs/OFFICIAL-GUIDANCE.md](docs/OFFICIAL-GUIDANCE.md)：8 份官方文档与规则的对照表，
-  记录「Google 说 AI 功能没有额外要求」「Google-Extended 不影响 AI Overviews」
-  「nosnippet 会限制 AI 摘要输入」等结论及来源。
-- `docs/GOOGLE.md` 补 AI 功能门槛与展示控制项；README 边界补「只读 robots.txt，
-  看不到 WAF/CDN 层拦截」。
+- Added [docs/OFFICIAL-GUIDANCE.md](docs/OFFICIAL-GUIDANCE.md): a table
+  mapping 8 official documents to rules, recording conclusions and sources
+  such as "Google says AI features have no extra requirements",
+  "Google-Extended does not affect AI Overviews" and "nosnippet limits the
+  input to AI snippets".
+- `docs/GOOGLE.md` gains the AI feature entry requirements and display
+  controls; the README boundaries gain "it reads robots.txt only and cannot
+  see WAF/CDN-layer blocking".
 
 ### Notes
 
-- 分数只在站点拦截了 `ChatGPT-User` / `Perplexity-User` / `Claude-User` 时可能变化
-  （从误判扣分变为不扣分），其他站点分数不变。
-- 候选改动：`disc.ai-preview-controls`（用 `data-nosnippet` / `max-snippet` 判断站点是否把自己
-  挡在 AI 摘要之外），属于新增规则，留给下一个里程碑。
+- Scores can change only on sites that block `ChatGPT-User` /
+  `Perplexity-User` / `Claude-User` (from a misjudged deduction to no
+  deduction); other sites are unchanged.
+- Candidate change: `disc.ai-preview-controls` (use `data-nosnippet` /
+  `max-snippet` to judge whether a site blocks itself out of AI snippets), a
+  new rule, left for the next milestone.
 
-## 0.16.0 — M3「实体图：从『有没有声明』到『声明对不对』」
+## 0.16.0 — M3「The entity graph: from 『is anything declared』 to 『is what is declared correct』」
 
 ### Added
 
-- 新增实体图检查（`trust` 维度，共 7 分权重，根因 `entity-graph`），弥补「只查有没有
-  Organization schema」的空洞：
-  - `trust.entity-id-single`：同一实体（按名称判断）全站只能有一个绝对 `@id`，两个就是
-    实体分裂；
-  - `trust.entity-type-clash`：一个 `@id` 只能承载一种实体类型，公司和个人共用一个
-    `@id` 会让搜索引擎把两个实体压成一个；
-  - `trust.sameas-hygiene`：`sameAs` 只列实体档案页；GitHub 仓库、论文 DOI、PyPI/npm 包
-    是作品，属 `ScholarlyArticle` / `SoftwareSourceCode`，出现在 `sameAs` 里判 fail 并给出
-    正确写法；
-  - `trust.entity-name-visible`：JSON-LD 里的 `name` 必须出现在声明页的 title、H1 或正文，
-    抄来的 schema 会在这里露馅。
-- JSON-LD 抽取现在也覆盖内联的 `author` / `publisher` / `founder` 等实体属性，否则内联声明
-  的实体对检查不可见。
-- 新增 `bad-entity` fixture：五个维度结构完好，只有实体图错误，用来证明四条规则各自独立
-  生效、且没有把别的原因算进来。
+- New entity graph checks (`trust` dimension, 7 points of weight in total,
+  root cause `entity-graph`), filling the gap that only "is there an
+  Organization schema" was checked:
+  - `trust.entity-id-single`: one entity (judged by name) may have only one
+    absolute `@id` site-wide; two is entity split;
+  - `trust.entity-type-clash`: one `@id` may carry only one entity type; a
+    company and a person sharing one `@id` makes search engines collapse two
+    entities into one;
+  - `trust.sameas-hygiene`: `sameAs` lists entity profile pages only; a GitHub
+    repository, a paper DOI, a PyPI/npm package is a work, belongs in
+    `ScholarlyArticle` / `SoftwareSourceCode`, and one appearing in `sameAs`
+    is a fail with the correct form given;
+  - `trust.entity-name-visible`: the `name` in JSON-LD must appear in the
+    title, H1 or body content of the page that declares it; copied schema is
+    caught here.
+- JSON-LD extraction now also covers inline entity properties such as `author`
+  / `publisher` / `founder`; otherwise an entity declared inline is invisible
+  to the checks.
+- New `bad-entity` fixture: five structurally sound dimensions with only the
+  entity graph wrong, used to prove the four rules each take effect
+  independently and nothing else is counted in.
 
 ### Changed
 
-- 规则总数 56 → 60，rubric 升到 `geo-rubric@5`；新增权重全部落在 `trust` 维度
-  （15 → 22），因此该维度分数会比旧版本略低，这是分母变大而不是站点变差。
+- Rule count 56 → 60, rubric raised to `geo-rubric@5`; the new weight all sits
+  in the `trust` dimension (15 → 22), so that dimension scores slightly lower
+  than in the previous version — the denominator grew, the site did not get
+  worse.
 
 ### Notes
 
-- 边界不变：不查询 Google Knowledge Graph / Wikidata，也不检查第三方档案是否反向链接你。
-  工具只验证**你自己的声明**是否前后一致，README「已知边界」已写明。
-- 同一个 fixture、同一 `--now`、同一版本，输出仍逐字节一致。
+- Boundaries unchanged: it queries no Google Knowledge Graph / Wikidata, and
+  does not check whether a third-party profile links back to you. The tool
+  only verifies whether **your own declaration** is internally consistent, as
+  the README "Known limits" section says.
+- The same fixture, the same `--now` and the same version still produce
+  byte-identical output.
 
-## 0.15.1 — 修复：清单顺序与分数对不上，跨版本对比不说原因
+## 0.15.1 — Fix: the repair list order did not match the score, and cross-version comparisons gave no reason
 
 ### Fixed
 
-- 修复清单改为按「改完这条，总分大约涨几分」从大到小排序。0.15.0 把「一次改动能清几条」
-  当成收益，条数不等于分：于是一条 +1.3 分的元数据修订排在三条 +7.5 分的失败项前面，
-  而 CLI 一直标着「按影响力排序」。现在影响力直接用总分点数表示，列表和分数能互相核对。
-- 每条修复都印出「改完约 +N 分」；修复清单的根因表增加「改完总分合计」一列。
-- 报告和工具输出打印两个版本号：`规则 geo-rubric@N`（决定分数）与 `排序 sort@N`（只决定顺序）。
-  同一站点两次扫描给出不同清单时，这是唯一可能的原因，现在它是可见的。
-- 两次扫描的规则或评分器版本不同时，`diff`、`geo_fix_plan` 和 CI 基线检查都会明说
-  「分数不能直接比较」，不再把工具升级算成站点变化；只有排序版本不同时，说明「顺序会变、
-  分数不受影响」。CI 基线版本不符时跳过回归判断，并在摘要里写明原因。
+- The repair list is now ordered by "roughly how many points the total score
+  gains once this item is fixed", highest first. 0.15.0 treated "how many
+  findings one change clears" as the gain, and a count is not points: one
+  metadata fix worth +1.3 sat ahead of three failures worth +7.5, while the
+  CLI kept labelling itself "ordered by impact". Impact is now expressed
+  directly in total-score points, so the list and the score can be checked
+  against each other.
+- Every fix prints "about +N points once fixed"; the root-cause table in the
+  repair list gains a "total gain when fixed" column.
+- The report and the tool output print two version numbers: the rubric
+  (`geo-rubric@N`, decides the score) and the ordering (`sort@N`, decides only
+  the order). When two scans of the same site give different lists, this is
+  the only possible reason, and now it is visible.
+- When the rule or scorer version differs between two scans, `diff`,
+  `geo_fix_plan` and the CI baseline check all say plainly "the scores cannot
+  be compared directly", instead of counting a tool upgrade as a change to the
+  site; when only the ordering version differs they state "the order changes,
+  the score is unaffected". When the CI baseline version does not match, the
+  regression verdict is skipped and the summary says why.
 
 ### Notes
 
-- 分数、评级、规则条目都没有变；变的只是清单顺序，以及为什么是这个顺序。
-- 0.15.0 写的排序规则（条数优先）有误，本次修正；`sort@2` 标记这次变更。
+- Scores, grades and rule entries are all unchanged; only the order of the
+  list changed, and why it is that order.
+- The ordering rule written in 0.15.0 (count first) was wrong and is corrected
+  here; `sort@2` marks this change.
 
-## 0.15.0 — M2「看完分数知道先改什么、改完能证明改对了」
+
+## 0.15.0 — M2「After the score you know what to change first, and after the change you can prove you got it right」
 
 ### Added
 
@@ -167,7 +236,7 @@
 - A footer link labelled "Privacy Policy" that points at `#` or at the home page
   is reported as a dead link, instead of "no privacy policy link" — the site does
   claim a policy exists.
-- Entry-page counts say so (`入口页 0/64`), so they are no longer read as
+- Entry-page counts say so (`entry page 0/64`), so they are no longer read as
   site-wide totals.
 - `summarizeReport` keeps `scored`, `ruleCount` and `effort`, and the model-facing
   text prints "not evaluated (excluded from the total)" instead of a `0` that
@@ -183,7 +252,7 @@
   `orderActions`), so the plan can no longer contradict the summary beside it.
 
 
-## 0.14.0 — M1「陌生人装上，问一句，拿到可信的答案」
+## 0.14.0 — M1「A stranger installs it, asks one question, and gets a trustworthy answer」
 
 This is the first release under the milestone policy in MILESTONES.md. Earlier
 0.x versions shipped one feature each; that is no longer how versions are cut.
@@ -400,7 +469,7 @@ This is the first release under the milestone policy in MILESTONES.md. Earlier
 - Add the Baidu Search platform profile: Baiduspider and Baiduspider-render
   reachability, robots.txt encoding, XML sitemap presence and root placement,
   crawl stability, server-rendered body content, TDK completeness and mobile
-  viewport. Baidu has not published how 文心一言 or 百度 AI 搜索 choose cited
+  viewport. Baidu has not published how ERNIE Bot or Baidu AI Search choose cited
   pages, so the profile states that limitation and never claims to model it.
 - Platform profiles now carry their `limitation` text into the report payload.
 
