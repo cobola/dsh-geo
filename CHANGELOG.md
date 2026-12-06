@@ -65,9 +65,9 @@
     Google (Anthropic and Apple have published no timeframe).
 - Fixed the `*` group fallback: when a site did not name a crawler, it was
   previously always treated as "reachable", even when the `*` group was
-  `Disallow: /`. Effective access is now computed with `isAllowed`, so when
-  `*` closes the whole site an unnamed search crawler is correctly judged
-  blocked.
+  `Disallow: /`. **Effective access** is now computed with `isAllowed`, so
+  when `*` closes the whole site an unnamed search crawler is correctly
+  judged blocked.
 - Fixed the robots `none` instruction: `none` is the official shorthand for
   `noindex, nofollow`, and previously it was neither judged non-indexable nor
   allowed to make the display-control rule skip.
