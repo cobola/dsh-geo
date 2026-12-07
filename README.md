@@ -162,7 +162,7 @@ https://cobola.github.io/dsh-geo/index.json
 2. **Discover → Add index source** and paste the URL above.
 3. Click **Install** on the dsh-geo card.
 
-This installs the latest `@cobola/dsh-geo` from npm and registers the plugin bundle. Pin a version by writing `@cobola/dsh-geo@0.17.0`.
+This installs the latest `@cobola/dsh-geo` from npm and registers the plugin bundle. Pin a version by writing `@cobola/dsh-geo@0.17.1`.
 
 ### From npm (command line)
 
@@ -331,7 +331,7 @@ The repository ships a composite action you can reference directly from a site's
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.17.0
+- uses: cobola/dsh-geo@v0.17.1
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

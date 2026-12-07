@@ -125,7 +125,7 @@ This repository ships an action ([action.yml](../action.yml)), so the site repos
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.17.0
+- uses: cobola/dsh-geo@v0.17.1
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

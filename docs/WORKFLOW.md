@@ -86,7 +86,7 @@ Configure it once and it runs on every PR:
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.17.0
+- uses: cobola/dsh-geo@v0.17.1
   with:
     url: https://example.com
     baseline: geo-baseline.json

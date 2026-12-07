@@ -171,7 +171,7 @@ https://cobola.github.io/dsh-geo/index.json
 2. **Discover → Add index source**，粘贴上面的 URL；
 3. 在 dsh-geo 卡片上点 **Install**。
 
-这会从 npm 安装最新版 `@cobola/dsh-geo`，并注册插件 bundle。需要固定版本时写 `@cobola/dsh-geo@0.17.0` 这样的完整版本号。
+这会从 npm 安装最新版 `@cobola/dsh-geo`，并注册插件 bundle。需要固定版本时写 `@cobola/dsh-geo@0.17.1` 这样的完整版本号。
 
 ### 从 npm 安装（命令行）
 
@@ -285,7 +285,7 @@ dsh-geo ci https://journal123.com \
 
 ```yaml
 - uses: actions/checkout@v4
-- uses: cobola/dsh-geo@v0.17.0
+- uses: cobola/dsh-geo@v0.17.1
   with:
     url: https://journal123.com
     baseline: geo-baseline.json

@@ -1,5 +1,63 @@
 # Changelog
 
+## 0.17.1 — Fix: English is the default everywhere, and the copy now matches the code
+
+Documentation, CLI output, report headings and the settings panel were written
+in Chinese, which made the project unreadable to the audience it is actually
+useful to. English is now the default throughout, and the Chinese README is
+kept as [README.zh.md](README.zh.md), linked from both sides. No rule, weight,
+threshold, argument, output field or exit code changed, so scores are
+identical to 0.17.0.
+
+### Changed
+
+- Translated: README, all nine `docs/`, `MILESTONES.md`, `CHANGELOG.md`, every
+  rule title and fix string in `lib/rules.js`, the report headings in
+  `lib/report.js`, the platform limitation strings, the CLI output, and the
+  settings panel.
+- Kept in Chinese on purpose: the functional regular expressions that
+  recognise Chinese-language sites (question headings, bylines, soft-404 copy,
+  `/about`, `/contact`, `/privacy` paths) — removing them would silently stop
+  those checks working on Chinese sites; the official Chinese titles of the
+  Baidu source documents, cited so a claim can be checked; the `zh` locale
+  dictionary and the Chinese fixtures that represent Chinese sites.
+
+### Fixed
+
+Copy errors found while translating, each checked against the code rather than
+against the old prose:
+
+- README quoted two grade bands that do not exist (B 75–89, C 60–74); the real
+  thresholds are B ≥ 70, C ≥ 55, D ≥ 40. The Chinese README documented an
+  80–89 band that neither README described, and pinned an outdated install
+  version.
+- README said "45 Core rules" and `locale/*.json` said "45 auditable checks";
+  there are 65.
+- Fixture baselines in the docs were stale (`bad-spa` 30.5, `bad-robots`
+  77.4); they are 35.1 and 77.2, and `bad-entity` and `bad-preview` were
+  missing entirely.
+- `action.yml` declared a `report-dir` input and never used it, so setting it
+  did nothing. It is now wired into the CLI call.
+- The settings panel asked the dictionary for `permitPrivateTargets`, a key
+  that does not exist, so the checkbox rendered as a raw identifier. It now
+  reads `permitPrivate`.
+- The edge-probe evidence strings joined a parenthetical caveat without a
+  space (`HTTP 403(requested from…`), which was correct in Chinese because the
+  original opened with a full-width bracket.
+- Counted nouns now inflect, so a report says "1 image" rather than
+  "1 images".
+- The CLI help claimed `trend --limit` defaulted to 12 (it is 10), omitted exit
+  code 4, and listed three of the five MCP tools.
+- README described "Settings → GEO audit", but the panel is labelled
+  "dsh-geo", and it called `url` required while the schema makes it optional.
+
+### Notes
+
+- Test assertions that matched Chinese output were updated to match the new
+  English output; none were weakened. 175 tests pass.
+- The MCP server's `serverInfo.version` had drifted to `1.0.0` since the
+  server was added and is now kept in step with `package.json`.
+
 ## 0.17.0 — M4 + M5「AI can actually get in」
 
 ### Added
