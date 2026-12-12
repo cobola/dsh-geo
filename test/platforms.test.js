@@ -93,7 +93,7 @@ test('Bing profile scores fixtures without changing the Core total', async () =>
   const spa = await audit('bad-spa');
   assert.equal(spa.total, 35.1);
   const spaBing = spa.platforms.find((platform) => platform.id === 'bing');
-  assert.equal(spaBing.total, 75);
+  assert.equal(spaBing.total, 80);
   assert.ok(spaBing.actions.some((action) => action.id === 'bing.sitemap'));
 });
 
@@ -126,6 +126,42 @@ test('Bing profile detects a Bingbot block and page-level directives', async () 
   assert.equal(bingDirectives.findings.find((finding) => finding.id === 'bing.bingbot-directives').status, 'fail');
   assert.equal(bingDirectives.findings.find((finding) => finding.id === 'bing.webmaster-verification').status, 'pass');
   assert.equal(bingDirectives.findings.find((finding) => finding.id === 'bing.snippet-controls').status, 'pass');
+});
+
+test('Bing profile reads noarchive/nocache that decide Copilot links', async () => {
+  const findingFor = async (head, headers = {}) => {
+    const result = await audit('bad-spa', {
+      server: {
+        routes: {
+          '/': {
+            type: 'text/html; charset=utf-8',
+            headers,
+            body: `<!doctype html><html><head><title>Nova App</title>${head}</head><body><p>Readable body copy for the crawler.</p></body></html>`,
+          },
+        },
+      },
+    });
+    return result.platforms.find((platform) => platform.id === 'bing').findings
+      .find((finding) => finding.id === 'bing.copilot-links');
+  };
+
+  const noarchive = await findingFor('<meta name="robots" content="noarchive">');
+  assert.equal(noarchive.status, 'fail');
+  assert.match(noarchive.evidence, /Do not link in Chat and Copilot/);
+
+  const nocache = await findingFor('<meta name="bingbot" content="nocache">');
+  assert.equal(nocache.status, 'warn');
+  assert.match(nocache.evidence, /URL, snippet and title/);
+
+  // Bing documents that a page carrying both is treated as NOCACHE.
+  const both = await findingFor('<meta name="robots" content="noarchive, nocache">');
+  assert.equal(both.status, 'warn');
+
+  const googleScoped = await findingFor('', { 'x-robots-tag': 'googlebot: noarchive' });
+  assert.equal(googleScoped.status, 'pass', 'a Google-scoped header must not change the Bing verdict');
+
+  const header = await findingFor('', { 'x-robots-tag': 'bingbot: noarchive' });
+  assert.equal(header.status, 'fail');
 });
 
 test('platform findings appear in reports and fix plans but stay separate', async () => {

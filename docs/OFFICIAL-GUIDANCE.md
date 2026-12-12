@@ -4,7 +4,7 @@ This file answers one question: **for each rule, which platform said what, and w
 
 A rule may only come from the platform's own public statements — not third-party tutorials, not industry rumour. Whenever you read a new official document, change this file first, then change the rule or the copy, and run the tests last.
 
-> Last reviewed: 2026-12-05. Sources are ordered primary documentation first; second-hand analysis appears only where marked and is never used as the basis for a rule.
+> Last reviewed: 2026-12-12. Sources are ordered primary documentation first; second-hand analysis appears only where marked and is never used as the basis for a rule.
 
 ## Overview
 
@@ -17,6 +17,7 @@ A rule may only come from the platform's own public statements — not third-par
 | [Anthropic: crawler documentation](https://support.claude.com/en/articles/8896518) | `disc.ai-crawler-policy` | **Corrected**: added `Claude-SearchBot` and `Claude-User` |
 | [Perplexity Crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers) | `disc.ai-crawler-policy` | **Corrected**: `Perplexity-User` generally does not follow robots.txt |
 | [Bing: AI Performance in Webmaster Tools](https://www.bing.com/webmasters/help/add-and-verify-site-12184f8b?topicid=9f8e7d6c) | limitation of the `bing` profile | **Boundary**: the citation data lives here; we do not access the backend |
+| [Bing: New AI Preferences](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d) | `bing.copilot-links` | **Covered (2026-12)**: `noarchive` / `nocache` decide Copilot links today; AI Training and AI Grounding replace both from 2027-02-01, with a 2027-03-01 deadline to keep a grounding restriction |
 | [Microsoft: From Discovery to Influence (AEO/GEO guide)](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) | the `trust` dimension | **Aligned in direction**: credibility, consistency, verifiability; nothing machine-checkable |
 | [ChatGPT Business Hub](https://openai.com/index/introducing-businesses-chatgpt/) | — | **Not included**: claiming a business profile is an external commercial action that on-site HTML cannot prove |
 
@@ -91,6 +92,21 @@ The official documentation also gives WAF (Cloudflare / AWS) allow rules and the
 
 Our position is unchanged: **this is platform backend data; we do not access it, crawl it or score it**. The limitation of the `bing` profile already says that the citation data lives in the AI Performance report in Bing Webmaster Tools, which this tool does not access.
 
+## Bing: NoArchive and NoCache gate Copilot links, and they are being replaced
+
+From the [Bing robots meta documentation](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240) and the [New AI Preferences FAQ](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d) (retrieved 2026-12-12):
+
+| Directive | What Bing says it does | `bing.copilot-links` verdict |
+|---|---|---|
+| `noarchive` | "Do not link in Chat and Copilot"; also stops use for Microsoft AI training | fail: no Copilot link at all |
+| `nocache` | "Display only URL/Snippet/Title in Chat or Copilot"; content is not used beyond that for training | warn: cited only as a reference |
+| both | Bing explicitly treats the page as `nocache` | warn |
+| `X-Robots-Tag: googlebot: noarchive` | Applies to Googlebot only | not read for Bing |
+
+Microsoft [announced on 2026-10-30](https://blogs.bing.com/search/2026/10/your-content-your-choice-clearer-preferences-for-training-and-grounding/) that AI Training and AI Grounding replace NoArchive and NoCache for those uses. The new preferences are honored from **2027-02-01** as pages are crawled. A site that wants to keep a grounding restriction must publish a page-level AI Grounding preference and record a temporary preference in Bing Webmaster Tools **before 2027-03-01**; legacy tags stop being honored for training after that date, and temporary grounding preferences expire on 2027-09-30. AI Grounding cannot be set in robots.txt, and the shared training preference there uses `User-Agent: __usage_ai-training`.
+
+Until 2027-02-01 the legacy tags still work, so the rule reports today's exclusion and the deadline instead of implying that the tag is a permanent solution. The new `ai-training:` / `ai-grounding:` meta values are not scored yet: a rule before 2027-02-01 would grade a declaration Microsoft does not honor.
+
 ## Microsoft: AEO/GEO guidance
 
 [From Discovery to Influence](https://about.ads.microsoft.com/en/blog/post/april-2026/all-in-on-ai-discovery-to-influence-in-geo-part-2) is a marketing and data strategy document: three classes of AI system, three layers of data, credibility and consistency. Its direction is consistent with our `trust` dimension (verifiable identity, consistent content, verifiable claims), but it **adds no machine-checkable items**, so we do not add rules on its basis.
@@ -99,7 +115,13 @@ Our position is unchanged: **this is platform backend data; we do not access it,
 
 [Businesses in ChatGPT](https://openai.com/index/introducing-businesses-chatgpt/) (public beta 2026-11) lets businesses claim a profile and manage their information. This is an external commercial action: on-site HTML cannot prove whether a profile has been claimed, so the tool does not detect or score it, and lists it only as a manual suggestion when relevant.
 
-## Changes this review produced
+## Changes this review produced (2026-12-12)
+
+- added `bing.copilot-links` (weight 2): `noarchive` is fail and `nocache` is warn, read from `meta robots`, `meta bingbot`, unscoped `X-Robots-Tag` and Bingbot-scoped header entries;
+- `bing.bingbot-directives` now reads every directive that applies to Bingbot through one parser instead of matching the raw `bingbot` meta and header text, so `noindex`/`nosnippet` in the generic robots meta get the same verdict from Bing;
+- `lib/directives.js` holds that parser once for the Google and Bing checks, including bot-scoped `X-Robots-Tag` entries.
+
+## Changes from the 2026-11 review
 
 **Rules and crawler table (0.16.1)**
 

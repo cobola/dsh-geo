@@ -1,5 +1,27 @@
 # Changelog
 
+## Unreleased
+
+### Added
+
+- Bing profile: `bing.copilot-links` (weight 2) reads `noarchive` and `nocache`
+  from `meta robots`, `meta bingbot`, unscoped `X-Robots-Tag` and Bingbot-scoped
+  header entries. Bing documents `noarchive` as "Do not link in Chat and
+  Copilot" (fail) and `nocache` as showing only URL, snippet and title (warn);
+  a page carrying both is treated as `nocache`. The repair copy states the
+  transition: AI Training and AI Grounding replace both from 2027-02-01, and a
+  site that wants to keep the grounding restriction must publish a page-level
+  AI Grounding preference and record a temporary preference in Bing Webmaster
+  Tools before 2027-03-01.
+- `lib/directives.js`: one parser for page-level robots directives with bot
+  scoping, shared by the Google and Bing checks.
+
+### Changed
+
+- `bing.bingbot-directives` now reads every directive that applies to Bingbot
+  rather than matching only the raw `bingbot` meta and header text, so
+  `noindex` / `nosnippet` in the generic robots meta get that platform's verdict.
+
 ## 0.17.1 — Fix: English is the default everywhere, and the copy now matches the code
 
 Documentation, CLI output, report headings and the settings panel were written

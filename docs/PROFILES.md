@@ -26,7 +26,7 @@ Do not derive an undisclosed citation ranking formula from community GEO experie
 |---|---|---|---|
 | Core | implemented | — | General crawling, indexing, structure, entities |
 | Google | implemented | [Google AI Search guide](https://developers.google.com/search/docs/fundamentals/ai-optimization-guide) | Googlebot, Search technical requirements, and the GEO techniques Google says you do not need |
-| Bing | implemented (v0.3.0) | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a), [robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240), [Sitemaps in AI search](https://blogs.bing.com/webmaster/July-2025/Keep-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search) | Bingbot / BingPreview reachability, page-level bingbot directives, sitemap, webmaster verification token, data-nosnippet |
+| Bing | implemented (v0.3.0) | [Bing Webmaster Guidelines](https://www.bing.com/webmasters/help/webmaster-guidelines-30fba23a), [robots meta](https://www.bing.com/webmasters/help/robots-meta-tags-and-attributes-that-bing-supports-5198d240), [Sitemaps in AI search](https://blogs.bing.com/webmaster/July-2025/Keep-Content-Discoverable-with-Sitemaps-in-AI-Powered-Search), [AI Preferences](https://www.bing.com/webmasters/help/new-ai-preferences-2t1cc16d) | Bingbot / BingPreview reachability, page-level Bingbot directives and Copilot cache/display controls, sitemap, webmaster verification token, data-nosnippet |
 | Baidu | implemented (v0.5.0) | [Baidu Search Engine Optimisation Guide 2.0](https://ziyuan.baidu.com/college/articleinfo?id=193), [Mobile Search Site Building White Paper](https://ziyuan.baidu.com/college/articleinfo?id=2315), [Resource Platform submission notes](https://ziyuan.baidu.com/college/videoinfo?id=3159) | Baiduspider, robots encoding, sitemap and site root, crawl stability, server-rendered body content, TDK, mobile viewport |
 | OpenAI | implemented (v0.7.0) | [OpenAI crawlers](https://developers.openai.com/api/docs/bots) | Separate control of OAI-SearchBot and GPTBot, warning when a training policy damages search crawling |
 | Perplexity | implemented (v0.7.0) | [Perplexity crawlers](https://docs.perplexity.ai/docs/resources/perplexity-crawlers), [how Perplexity follows robots](https://www.perplexity.ai/help-center/en/articles/10354969-how-does-perplexity-follow-robots-txt) | PerplexityBot (index) and Perplexity-User (real-time fetch) checked separately |
@@ -36,7 +36,8 @@ Do not derive an undisclosed citation ranking formula from community GEO experie
 | Rule | Weight | What it checks |
 |---|---|---|
 | `bing.bingbot-access` | 4 | Whether Bingbot is allowed by robots.txt; whether BingPreview is blocked |
-| `bing.bingbot-directives` | 2 | Whether page-level `meta name="bingbot"` and `X-Robots-Tag` misuse noindex/nosnippet |
+| `bing.bingbot-directives` | 2 | Whether the directives that apply to Bingbot (`meta robots`, `meta bingbot`, `X-Robots-Tag`) misuse noindex/nosnippet |
+| `bing.copilot-links` | 2 | Whether `noarchive` removes the page from Chat/Copilot links, or `nocache` reduces it to URL, snippet and title; states the 2027 AI Preferences transition |
 | `bing.sitemap` | 2 | Whether there is an XML sitemap that Bing can use |
 | `bing.webmaster-verification` | 1 | Whether the `msvalidate.01` webmaster verification token is present (optional) |
 | `bing.snippet-controls` | 1 | Whether `data-nosnippet`, which Bing supports, is used for spot snippet control (optional) |
